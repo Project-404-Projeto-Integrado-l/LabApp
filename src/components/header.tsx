@@ -107,100 +107,101 @@ export function Header() {
             <span>Ajuda</span>
           </Link>
 
-          {isAdmin && (
-            <div className="relative group">
-              <button
-                type="button"
-                className={`flex items-center gap-1.5 py-2 text-base transition-colors cursor-pointer ${
-                  isAdminSection
-                    ? "border-b-2 border-lab-lavender text-lab-lavender-text font-bold"
-                    : "text-lab-muted hover:text-lab-text font-semibold"
-                }`}
-              >
-                <ShieldCheck className="w-5 h-5 text-lab-lavender-text" />
-                <span>Administrador</span>
-                <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180" />
-              </button>
-
-              <div className="hidden group-hover:block group-focus-within:block absolute left-0 top-full pt-2 z-40">
-                <div className="w-56 bg-lab-surface border border-lab-border rounded-xl shadow-lg p-2 flex flex-col gap-1">
-                  <Link
-                    href="/admin/alunos"
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                      pathname === "/admin/alunos"
-                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
-                        : "text-lab-text hover:bg-lab-tint font-semibold"
-                    }`}
-                  >
-                    <Users className="w-4 h-4 text-lab-lavender-text" />
-                    <span>Gerenciar Alunos</span>
-                  </Link>
-                  <Link
-                    href="/admin/relatorio"
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                      pathname === "/admin/relatorio"
-                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
-                        : "text-lab-text hover:bg-lab-tint font-semibold"
-                    }`}
-                  >
-                    <BarChart3 className="w-4 h-4 text-lab-lavender-text" />
-                    <span>Relatório</span>
-                  </Link>
-                  <Link
-                    href="/admin/circuitos"
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                      pathname === "/admin/circuitos"
-                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
-                        : "text-lab-text hover:bg-lab-tint font-semibold"
-                    }`}
-                  >
-                    <Cpu className="w-4 h-4 text-lab-lavender-text" />
-                    <span>Gerenciar Circuitos</span>
-                  </Link>
-                  <Link
-                    href="/admin/quiz"
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                      pathname === "/admin/quiz"
-                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
-                        : "text-lab-text hover:bg-lab-tint font-semibold"
-                    }`}
-                  >
-                    <Settings className="w-4 h-4 text-lab-lavender-text" />
-                    <span>Gerenciar Quiz</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-
           {!authLoading && (
             profile ? (
               <div className="flex items-center gap-2">
-                <Link
-                  href="/perfil"
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors ${
-                    isPerfil
-                      ? "bg-lab-primary-strong text-lab-primary-btn-text border-lab-primary-strong"
-                      : "bg-lab-tint hover:bg-lab-border/60 border-lab-border text-lab-text"
-                  }`}
-                >
-                  {isAdmin ? (
-                    <ShieldCheck
-                      className={`w-4 h-4 ${
-                        isPerfil ? "text-current" : "text-lab-lavender-text"
+                {isAdmin ? (
+                  <div className="relative group">
+                    <Link
+                      href="/perfil"
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors ${
+                        isPerfil || isAdminSection
+                          ? "bg-lab-lavender text-[#121926] border-lab-lavender"
+                          : "bg-lab-lavender-bg hover:bg-lab-lavender/25 border-lab-lavender-border text-lab-lavender-text"
                       }`}
-                    />
-                  ) : (
+                    >
+                      <ShieldCheck className="w-4 h-4 text-current" />
+                      <span>Administrador</span>
+                      <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180" />
+                    </Link>
+
+                    <div className="hidden group-hover:block group-focus-within:block absolute right-0 top-full pt-2 z-40">
+                      <div className="w-56 bg-lab-surface border border-lab-border rounded-xl shadow-lg p-2 flex flex-col gap-1">
+                        <Link
+                          href="/perfil"
+                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                            isPerfil
+                              ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                              : "text-lab-text hover:bg-lab-tint font-semibold"
+                          }`}
+                        >
+                          <User className="w-4 h-4 text-lab-lavender-text" />
+                          <span>Meu Perfil</span>
+                        </Link>
+                        <Link
+                          href="/admin/alunos"
+                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                            pathname === "/admin/alunos"
+                              ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                              : "text-lab-text hover:bg-lab-tint font-semibold"
+                          }`}
+                        >
+                          <Users className="w-4 h-4 text-lab-lavender-text" />
+                          <span>Gerenciar Alunos</span>
+                        </Link>
+                        <Link
+                          href="/admin/relatorio"
+                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                            pathname === "/admin/relatorio"
+                              ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                              : "text-lab-text hover:bg-lab-tint font-semibold"
+                          }`}
+                        >
+                          <BarChart3 className="w-4 h-4 text-lab-lavender-text" />
+                          <span>Relatório</span>
+                        </Link>
+                        <Link
+                          href="/admin/circuitos"
+                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                            pathname === "/admin/circuitos"
+                              ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                              : "text-lab-text hover:bg-lab-tint font-semibold"
+                          }`}
+                        >
+                          <Cpu className="w-4 h-4 text-lab-lavender-text" />
+                          <span>Gerenciar Circuitos</span>
+                        </Link>
+                        <Link
+                          href="/admin/quiz"
+                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                            pathname === "/admin/quiz"
+                              ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                              : "text-lab-text hover:bg-lab-tint font-semibold"
+                          }`}
+                        >
+                          <Settings className="w-4 h-4 text-lab-lavender-text" />
+                          <span>Gerenciar Quiz</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <Link
+                    href="/perfil"
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors ${
+                      isPerfil
+                        ? "bg-lab-primary-strong text-lab-primary-btn-text border-lab-primary-strong"
+                        : "bg-lab-tint hover:bg-lab-border/60 border-lab-border text-lab-text"
+                    }`}
+                  >
                     <User
                       className={`w-4 h-4 ${
                         isPerfil ? "text-current" : "text-lab-primary-strong"
                       }`}
                     />
-                  )}
-                  <span className="max-w-[120px] truncate">
-                    {profile.name.split(" ")[0]}
-                  </span>
-                  {!isAdmin && (
+                    <span className="max-w-[120px] truncate">
+                      {profile.name.split(" ")[0]}
+                    </span>
                     <span
                       className={`text-xs px-2 py-0.5 rounded-full font-extrabold ${
                         isPerfil
@@ -210,8 +211,8 @@ export function Header() {
                     >
                       {profile.xp} XP
                     </span>
-                  )}
-                </Link>
+                  </Link>
+                )}
 
                 <button
                   type="button"

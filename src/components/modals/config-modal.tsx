@@ -15,8 +15,10 @@ export function ConfigModal({ isOpen, onClose }: ConfigModalProps) {
   const {
     soundEffectsEnabled,
     backgroundMusicEnabled,
+    backgroundMusicVolume,
     setSoundEffectsEnabled,
     setBackgroundMusicEnabled,
+    setBackgroundMusicVolume,
     playPopupOpen,
     playPopupClose,
     playToggle,
@@ -198,6 +200,29 @@ export function ConfigModal({ isOpen, onClose }: ConfigModalProps) {
                   }`}
                 />
               </button>
+            </div>
+
+            <div
+              className={`flex flex-col gap-2 pl-10 pr-1 py-1 transition-opacity ${
+                backgroundMusicEnabled ? "opacity-100" : "opacity-50"
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-bold text-lab-muted">
+                <label htmlFor="bg-music-volume">Volume da Música</label>
+                <span className="text-lab-text">{backgroundMusicVolume}%</span>
+              </div>
+              <input
+                id="bg-music-volume"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={backgroundMusicVolume}
+                disabled={!backgroundMusicEnabled}
+                onChange={(e) => setBackgroundMusicVolume(Number(e.target.value))}
+                data-sound="none"
+                className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-lab-primary-strong bg-lab-tint disabled:cursor-not-allowed"
+              />
             </div>
           </div>
 
