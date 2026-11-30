@@ -29,15 +29,20 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const rawUsername = typeof body.username === "string" ? body.username : "";
+    const rawNameOrUsername =
+      typeof body.name === "string"
+        ? body.name
+        : typeof body.username === "string"
+        ? body.username
+        : "";
     const rawPin = typeof body.pin === "string" ? body.pin : "";
 
-    const username = normalizeStudentUsername(rawUsername);
+    const username = normalizeStudentUsername(rawNameOrUsername);
     const pin = rawPin.trim();
 
     if (!username || username.length < 2) {
       return NextResponse.json(
-        { error: "Informe seu usuário ou matrícula para entrar." },
+        { error: "Informe seu nome para entrar." },
         { status: 400 }
       );
     }
@@ -81,7 +86,7 @@ export async function POST(request: NextRequest) {
     if (!studentProfile || studentProfile.role !== "student") {
       recordFailedPinAttempt(rateLimitKey);
       return NextResponse.json(
-        { error: "Usuário ou PIN inválido." },
+        { error: "Nome ou PIN inválido." },
         { status: 401 }
       );
     }
