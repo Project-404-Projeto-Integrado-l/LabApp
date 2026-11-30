@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Crown, X } from "lucide-react";
 import { useSoundEffects } from "@/providers/sound-provider";
+import { useAuth } from "@/providers/auth-provider";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 interface RankingModalProps {
   isOpen: boolean;
@@ -10,6 +12,7 @@ interface RankingModalProps {
 }
 
 interface RankingUser {
+  id?: string;
   position: number;
   name: string;
   xp: string;
@@ -26,12 +29,33 @@ const STATIC_RANKING: RankingUser[] = [
 
 export function RankingModal({ isOpen, onClose }: RankingModalProps) {
   const { playPopupOpen, playPopupClose } = useSoundEffects();
+  const { profile } = useAuth();
+  const [rankingUsers, setRankingUsers] = useState<RankingUser[]>(STATIC_RANKING);
 
   useEffect(() => {
     if (isOpen) {
       playPopupOpen();
+
+      if (isSupabaseConfigured) {
+        supabase
+          .rpc("get_student_leaderboard", { limit_count: 10 })
+          .then(({ data, error }) => {
+            if (!error && Array.isArray(data) && data.length > 0) {
+              const formatted: RankingUser[] = data.map(
+                (item: { id: string; name: string; xp: number }, idx: number) => ({
+                  id: item.id,
+                  position: idx + 1,
+                  name: item.name,
+                  xp: `${Number(item.xp || 0).toLocaleString("pt-BR")}xp`,
+                  isCurrentUser: profile?.id === item.id,
+                })
+              );
+              setRankingUsers(formatted);
+            }
+          });
+      }
     }
-  }, [isOpen, playPopupOpen]);
+  }, [isOpen, playPopupOpen, profile?.id]);
 
   const handleClose = () => {
     playPopupClose();
@@ -72,7 +96,7 @@ export function RankingModal({ isOpen, onClose }: RankingModalProps) {
         {/* Modal Content - Ranking List */}
         <div className="p-8 flex flex-col gap-6">
           <div className="flex flex-col">
-            {STATIC_RANKING.map((user) => (
+            {rankingUsers.map((user) => (
               <div
                 key={user.position}
                 className={`flex items-center justify-between py-4 border-b border-lab-border last:border-b-0 ${

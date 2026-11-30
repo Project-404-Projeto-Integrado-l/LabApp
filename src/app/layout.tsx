@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Nunito, JetBrains_Mono } from "next/font/google";
 import { SoundProvider } from "@/providers/sound-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
+import { AuthProvider } from "@/providers/auth-provider";
 import "./globals.css";
 
 const nunito = Nunito({
@@ -42,7 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-full bg-lab-canvas text-lab-text font-sans flex flex-col">
         <ThemeProvider>
-          <SoundProvider>{children}</SoundProvider>
+          <AuthProvider>
+            <SoundProvider>{children}</SoundProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

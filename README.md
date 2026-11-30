@@ -76,7 +76,7 @@ A interface e as mecânicas foram desenhadas seguindo critérios rigorosos de Us
 
 | Identificador | Descrição | Prioridade | Depende de | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| **RF01** | **Gestão de Perfil**: O usuário (aluno ou professor) deve conseguir cadastrar e gerenciar seu perfil na aplicação, definindo sua categoria. | Alta | Nenhum | `EM DESENVOLVIMENTO` |
+| **RF01** | **Gestão de Perfil**: O usuário (aluno ou professor) deve conseguir cadastrar e gerenciar seu perfil na aplicação, definindo sua categoria. | Alta | Nenhum | `FEITO` |
 | **RF02** | **Navegação Principal**: O usuário (aluno ou professor) deve ser capaz de navegar livremente entre as telas de Início, Catálogo de Jogos, Ranking e Configurações. | Alta | RF01 | `FEITO` |
 | **RF03** | **Central de Ajuda**: O usuário (aluno ou professor) deve conseguir acessar a central de suporte contendo instruções de "Como Jogar" e o Glossário de Termos. | Média | RF02 | `FEITO` |
 | **RF04** | **Gerenciamento de Conteúdo do Quiz**: O professor/administrador deve conseguir cadastrar, editar, listar e remover perguntas, alternativas e gabaritos para os quizzes. | Alta | Nenhum | `FEITO` |
@@ -97,10 +97,10 @@ A interface e as mecânicas foram desenhadas seguindo critérios rigorosos de Us
 | **RF19** | **Simulação e Checagem Eletrônica**: O aluno deve ter a coerência lógica e elétrica das conexões montadas na bancada avaliada pelo sistema. | Alta | RF18 | `FEITO` |
 | **RF20** | **Recompensa por Conclusão de Circuito**: O aluno deve receber retorno de sucesso com estrelas de desempenho e concessão de +50XP ao concluir o circuito corretamente. | Alta | RF19, RF22 | `FEITO` |
 | **RF21** | **Dicas de Recuperação Pedagógica**: O aluno deve receber dicas pedagógicas e orientações construtivas no modal de erro caso o circuito contenha falhas. | Alta | RF19 | `FEITO` |
-| **RF22** | **Persistência de Dados**: O aluno deve ter o saldo total de XP conquistado acumulado e persistido no seu perfil ao término de cada atividade. | Alta | RF01 | `EM DESENVOLVIMENTO` |
+| **RF22** | **Persistência de Dados**: O aluno deve ter o saldo total de XP conquistado acumulado e persistido no seu perfil ao término de cada atividade. | Alta | RF01 | `FEITO` |
 | **RF23** | **Visualização de Ranking**: O aluno ou professor deve conseguir visualizar a classificação geral (ranking) e o posicionamento dos estudantes. | Média | RF22 | `FEITO` |
 | **RF24** | **Relatório de Acompanhamento**: O professor deve ter acesso a um relatório com métricas de progresso, tempo investido e erros cometidos pelos alunos nas atividades. | Média | RF08, RF20, RF22 | `NÃO INICIADO` |
-| **RF25** | **Autenticação Simplificada**: O aluno deve poder realizar login utilizando um identificador único simples (ex.: apelido/matrícula + PIN de 4 dígitos ou seleção de avatar). | Alta | RF01 | `NÃO INICIADO` |
+| **RF25** | **Autenticação Simplificada**: O aluno deve poder realizar login utilizando um identificador único simples (ex.: apelido/matrícula + PIN de 4 dígitos ou seleção de avatar). | Alta | RF01 | `FEITO` |
 | **RF26** | **Gestão de Turmas**: O professor deve conseguir criar turmas, gerar código de vinculação e associar alunos à sua respectiva sala. | Alta | RF01 | `NÃO INICIADO` |
 | **RF27** | **Gerenciamento da Bancada Didática**: O professor/administrador deve poder cadastrar novos componentes, imagens, descrições e metas de circuitos práticos. | Média | Nenhum | `FEITO` |
 | **RF28** | **Filtragem por Dificuldade**: O aluno ou professor deve conseguir selecionar e filtrar desafios e quizzes por nível pedagógico (Iniciante / Intermediário). | Alta | Nenhum | `NÃO INICIADO` |
@@ -115,12 +115,15 @@ A interface e as mecânicas foram desenhadas seguindo critérios rigorosos de Us
    npm install
    ```
 
-2. **Configurar as Variáveis de Ambiente:**
-   Crie um arquivo `.env.local` na raiz do projeto com as credenciais do Supabase:
+2. **Configurar as Variáveis de Ambiente e Banco de Dados:**
+   Copie o arquivo `.env.example` para `.env.local` na raiz do projeto com as credenciais do Supabase:
    ```env
    NEXT_PUBLIC_SUPABASE_URL=sua_url_do_supabase
    NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_chave_anon_do_supabase
+   SUPABASE_SERVICE_ROLE_KEY=sua_chave_service_role_secreta
+   AUTH_PIN_SECRET=segredo_aleatorio_minimo_16_caracteres
    ```
+   Execute o script SQL [`supabase/schema.sql`](supabase/schema.sql) no SQL Editor do Supabase para criar a tabela `profiles`, políticas RLS e funções de XP/Ranking.
 
 3. **Executar o servidor de desenvolvimento:**
    ```bash
