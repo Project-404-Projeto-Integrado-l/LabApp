@@ -20,6 +20,7 @@ import {
   User,
   ShieldCheck,
   BarChart3,
+  ChevronDown,
 } from "lucide-react";
 import { RankingModal } from "@/components/modals/ranking-modal";
 import { ConfigModal } from "@/components/modals/config-modal";
@@ -40,6 +41,7 @@ export function Header() {
   const isAjuda = pathname === "/ajuda";
   const isJogos = pathname.startsWith("/jogos");
   const isPerfil = pathname.startsWith("/perfil");
+  const isAdminSection = pathname.startsWith("/admin");
 
   const handleLogout = async () => {
     setIsOpen(false);
@@ -106,52 +108,69 @@ export function Header() {
           </Link>
 
           {isAdmin && (
-            <>
-              <Link
-                href="/admin/alunos"
-                className={`flex items-center gap-1.5 py-2 text-base transition-colors ${
-                  pathname === "/admin/alunos"
+            <div className="relative group">
+              <button
+                type="button"
+                className={`flex items-center gap-1.5 py-2 text-base transition-colors cursor-pointer ${
+                  isAdminSection
                     ? "border-b-2 border-lab-lavender text-lab-lavender-text font-bold"
                     : "text-lab-muted hover:text-lab-text font-semibold"
                 }`}
               >
-                <Users className="w-5 h-5 text-lab-lavender-text" />
-                <span>Alunos</span>
-              </Link>
-              <Link
-                href="/admin/relatorio"
-                className={`flex items-center gap-1.5 py-2 text-base transition-colors ${
-                  pathname === "/admin/relatorio"
-                    ? "border-b-2 border-lab-lavender text-lab-lavender-text font-bold"
-                    : "text-lab-muted hover:text-lab-text font-semibold"
-                }`}
-              >
-                <BarChart3 className="w-5 h-5 text-lab-lavender-text" />
-                <span>Relatório</span>
-              </Link>
-              <Link
-                href="/admin/circuitos"
-                className={`flex items-center gap-1.5 py-2 text-base transition-colors ${
-                  pathname === "/admin/circuitos"
-                    ? "border-b-2 border-lab-lavender text-lab-lavender-text font-bold"
-                    : "text-lab-muted hover:text-lab-text font-semibold"
-                }`}
-              >
-                <Cpu className="w-5 h-5 text-lab-lavender-text" />
-                <span>Circuitos</span>
-              </Link>
-              <Link
-                href="/admin/quiz"
-                className={`flex items-center gap-1.5 py-2 text-base transition-colors ${
-                  pathname === "/admin/quiz"
-                    ? "border-b-2 border-lab-lavender text-lab-lavender-text font-bold"
-                    : "text-lab-muted hover:text-lab-text font-semibold"
-                }`}
-              >
-                <Settings className="w-5 h-5 text-lab-lavender-text" />
-                <span>Quiz</span>
-              </Link>
-            </>
+                <ShieldCheck className="w-5 h-5 text-lab-lavender-text" />
+                <span>Administrador</span>
+                <ChevronDown className="w-4 h-4 transition-transform group-hover:rotate-180" />
+              </button>
+
+              <div className="hidden group-hover:block group-focus-within:block absolute left-0 top-full pt-2 z-40">
+                <div className="w-56 bg-lab-surface border border-lab-border rounded-xl shadow-lg p-2 flex flex-col gap-1">
+                  <Link
+                    href="/admin/alunos"
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                      pathname === "/admin/alunos"
+                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                        : "text-lab-text hover:bg-lab-tint font-semibold"
+                    }`}
+                  >
+                    <Users className="w-4 h-4 text-lab-lavender-text" />
+                    <span>Gerenciar Alunos</span>
+                  </Link>
+                  <Link
+                    href="/admin/relatorio"
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                      pathname === "/admin/relatorio"
+                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                        : "text-lab-text hover:bg-lab-tint font-semibold"
+                    }`}
+                  >
+                    <BarChart3 className="w-4 h-4 text-lab-lavender-text" />
+                    <span>Relatório</span>
+                  </Link>
+                  <Link
+                    href="/admin/circuitos"
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                      pathname === "/admin/circuitos"
+                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                        : "text-lab-text hover:bg-lab-tint font-semibold"
+                    }`}
+                  >
+                    <Cpu className="w-4 h-4 text-lab-lavender-text" />
+                    <span>Gerenciar Circuitos</span>
+                  </Link>
+                  <Link
+                    href="/admin/quiz"
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                      pathname === "/admin/quiz"
+                        ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                        : "text-lab-text hover:bg-lab-tint font-semibold"
+                    }`}
+                  >
+                    <Settings className="w-4 h-4 text-lab-lavender-text" />
+                    <span>Gerenciar Quiz</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
           )}
 
           {!authLoading && (
@@ -182,7 +201,13 @@ export function Header() {
                     {profile.name.split(" ")[0]}
                   </span>
                   {!isAdmin && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-lab-amber-bg text-lab-amber-text font-extrabold">
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full font-extrabold ${
+                        isPerfil
+                          ? "bg-white/90 text-[#8C5C00] dark:bg-[#121926] dark:text-[#FFE08A]"
+                          : "bg-lab-amber-bg text-lab-amber-text"
+                      }`}
+                    >
                       {profile.xp} XP
                     </span>
                   )}
