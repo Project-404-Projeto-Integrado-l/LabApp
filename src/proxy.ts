@@ -39,36 +39,60 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAdminLoginRoute = pathname === "/admin/login";
-  const isAdminRoute = pathname.startsWith("/admin") && !isAdminLoginRoute;
-  const isProfileRoute = pathname.startsWith("/perfil");
+  const isApiRoute = pathname.startsWith("/api");
+  if (isApiRoute) {
+    return response;
+  }
 
-  if (isAdminRoute) {
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/admin/login";
-      url.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(url);
+  const isStudentLoginRoute = pathname === "/login";
+  const isAdminLoginRoute = pathname === "/admin/login";
+  const isPublicAuthRoute = isStudentLoginRoute || isAdminLoginRoute;
+  const isAdminRoute = pathname.startsWith("/admin") && !isAdminLoginRoute;
+
+  if (!user) {
+    if (isPublicAuthRoute) {
+      return response;
     }
 
+    const url = request.nextUrl.clone();
+    url.pathname = isAdminRoute ? "/admin/login" : "/login";
+    if (pathname !== "/") {
+      url.searchParams.set("redirect", pathname);
+    }
+    return NextResponse.redirect(url);
+  }
+
+  if (isStudentLoginRoute) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url);
+  }
+
+  if (isAdminRoute || isAdminLoginRoute) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("role, is_active")
       .eq("id", user.id)
       .maybeSingle();
 
-    if (!profile || profile.role !== "admin" || !profile.is_active) {
+    const isActiveAdmin = Boolean(
+      profile && profile.role === "admin" && profile.is_active
+    );
+
+    if (isAdminLoginRoute) {
+      if (isActiveAdmin) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/admin/alunos";
+        return NextResponse.redirect(url);
+      }
+      return response;
+    }
+
+    if (!isActiveAdmin) {
       const url = request.nextUrl.clone();
-      url.pathname = "/perfil";
+      url.pathname = "/";
       return NextResponse.redirect(url);
     }
-  }
-
-  if (isProfileRoute && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(url);
   }
 
   return response;
@@ -76,8 +100,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/admin/:path*",
-    "/perfil/:path*",
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

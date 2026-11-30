@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BadgeHelp,
   Crown,
@@ -16,6 +16,7 @@ import {
   Moon,
   Users,
   LogIn,
+  LogOut,
   User,
   ShieldCheck,
 } from "lucide-react";
@@ -27,8 +28,9 @@ import { useAuth } from "@/providers/auth-provider";
 
 export function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const { profile, isAdmin, isLoading: authLoading } = useAuth();
+  const { profile, isAdmin, isLoading: authLoading, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isRankingOpen, setIsRankingOpen] = useState(false);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -38,6 +40,13 @@ export function Header() {
   const isJogos = pathname.startsWith("/jogos");
   const isPerfil = pathname.startsWith("/perfil");
 
+  const handleLogout = async () => {
+    setIsOpen(false);
+    await logout();
+    router.push("/login");
+    router.refresh();
+  };
+
   return (
     <header className="relative z-20 w-full border-b border-lab-border bg-lab-surface transition-colors">
       <div className="max-w-[1216px] w-full mx-auto px-6 lg:px-0 h-24 flex items-center justify-between gap-4">
@@ -46,7 +55,7 @@ export function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden lg:flex items-center gap-5">
+        <nav className="hidden lg:flex items-center gap-4">
           <Link
             href="/"
             className={`flex items-center gap-2 py-2 text-base transition-colors ${
@@ -135,30 +144,53 @@ export function Header() {
 
           {!authLoading && (
             profile ? (
-              <Link
-                href="/perfil"
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors ${
-                  isPerfil
-                    ? "bg-lab-primary-strong text-white border-lab-primary-strong"
-                    : "bg-lab-tint hover:bg-lab-border/60 border-lab-border text-lab-text"
-                }`}
-              >
-                {isAdmin ? (
-                  <ShieldCheck className="w-4 h-4 text-lab-lavender-text" />
-                ) : (
-                  <User className="w-4 h-4 text-lab-primary-strong" />
-                )}
-                <span className="max-w-[120px] truncate">{profile.name.split(" ")[0]}</span>
-                {!isAdmin && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-lab-amber-bg text-lab-amber-text font-extrabold">
-                    {profile.xp} XP
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/perfil"
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition-colors ${
+                    isPerfil
+                      ? "bg-lab-primary-strong text-lab-primary-btn-text border-lab-primary-strong"
+                      : "bg-lab-tint hover:bg-lab-border/60 border-lab-border text-lab-text"
+                  }`}
+                >
+                  {isAdmin ? (
+                    <ShieldCheck
+                      className={`w-4 h-4 ${
+                        isPerfil ? "text-current" : "text-lab-lavender-text"
+                      }`}
+                    />
+                  ) : (
+                    <User
+                      className={`w-4 h-4 ${
+                        isPerfil ? "text-current" : "text-lab-primary-strong"
+                      }`}
+                    />
+                  )}
+                  <span className="max-w-[120px] truncate">
+                    {profile.name.split(" ")[0]}
                   </span>
-                )}
-              </Link>
+                  {!isAdmin && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-lab-amber-bg text-lab-amber-text font-extrabold">
+                      {profile.xp} XP
+                    </span>
+                  )}
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Sair da conta"
+                  aria-label="Sair da conta"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lab-error-bg hover:bg-lab-error-border/30 border border-lab-error-border text-lab-error-text text-sm font-bold transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sair</span>
+                </button>
+              </div>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lab-primary-strong hover:bg-lab-primary dark:bg-lab-primary dark:hover:bg-lab-primary-strong text-white dark:text-[#121926] text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lab-primary-strong hover:bg-lab-primary text-lab-primary-btn-text text-sm font-bold transition-colors"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Entrar</span>
@@ -191,17 +223,44 @@ export function Header() {
         <div className="lg:hidden flex items-center gap-2">
           {!authLoading && (
             profile ? (
-              <Link
-                href="/perfil"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lab-tint border border-lab-border text-lab-text text-xs font-bold"
-              >
-                <User className="w-4 h-4 text-lab-primary-strong" />
-                <span>{profile.name.split(" ")[0]}</span>
-              </Link>
+              <>
+                <Link
+                  href="/perfil"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold ${
+                    isPerfil
+                      ? "bg-lab-primary-strong text-lab-primary-btn-text border-lab-primary-strong"
+                      : "bg-lab-tint border-lab-border text-lab-text"
+                  }`}
+                >
+                  {isAdmin ? (
+                    <ShieldCheck
+                      className={`w-4 h-4 ${
+                        isPerfil ? "text-current" : "text-lab-lavender-text"
+                      }`}
+                    />
+                  ) : (
+                    <User
+                      className={`w-4 h-4 ${
+                        isPerfil ? "text-current" : "text-lab-primary-strong"
+                      }`}
+                    />
+                  )}
+                  <span>{profile.name.split(" ")[0]}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label="Sair da conta"
+                  title="Sair"
+                  className="p-2 rounded-xl bg-lab-error-bg border border-lab-error-border text-lab-error-text cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lab-primary-strong text-white text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lab-primary-strong text-lab-primary-btn-text text-xs font-bold"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Entrar</span>
@@ -340,19 +399,37 @@ export function Header() {
           )}
 
           {profile ? (
-            <Link
-              href="/perfil"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-lab-primary-strong bg-lab-tint font-bold"
-            >
-              <User className="w-6 h-6" />
-              <span>Meu Perfil ({profile.name.split(" ")[0]})</span>
-            </Link>
+            <>
+              <Link
+                href="/perfil"
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base font-bold ${
+                  isPerfil
+                    ? "bg-lab-primary-strong text-lab-primary-btn-text"
+                    : "text-lab-primary-strong bg-lab-tint"
+                }`}
+              >
+                {isAdmin ? (
+                  <ShieldCheck className="w-6 h-6 text-current" />
+                ) : (
+                  <User className="w-6 h-6 text-current" />
+                )}
+                <span>Meu Perfil ({profile.name.split(" ")[0]})</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-lab-error-text bg-lab-error-bg font-bold cursor-pointer text-left w-full"
+              >
+                <LogOut className="w-6 h-6" />
+                <span>Sair</span>
+              </button>
+            </>
           ) : (
             <Link
               href="/login"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-white bg-lab-primary-strong font-bold"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl text-base text-lab-primary-btn-text bg-lab-primary-strong font-bold"
             >
               <LogIn className="w-6 h-6" />
               <span>Entrar</span>
