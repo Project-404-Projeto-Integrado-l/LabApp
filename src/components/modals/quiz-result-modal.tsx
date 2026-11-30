@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Image from "next/image";
 import { CheckCircle2, XCircle, RotateCcw, ArrowLeft, Trophy } from "lucide-react";
 import { useSoundEffects } from "@/providers/sound-provider";
+import { useTheme } from "@/providers/theme-provider";
 
 interface QuizResultModalProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export function QuizResultModal({
   onBackToGames,
 }: QuizResultModalProps) {
   const { playPopupOpen, playPopupClose, playSuccess, playClick } = useSoundEffects();
+  const { theme } = useTheme();
+  const characterSrc = theme === "light" ? "/characters/happy-original.svg" : "/characters/happy.svg";
 
   useEffect(() => {
     if (isOpen) {
@@ -65,7 +68,7 @@ export function QuizResultModal({
         <div className="flex flex-col items-center text-center gap-3 relative z-10">
           <div className="relative w-28 h-36 sm:w-32 sm:h-40 flex items-center justify-center">
             <Image
-              src="/characters/happy.svg"
+              src={characterSrc}
               alt="Mascote Comemorando"
               fill
               sizes="(max-width: 640px) 112px, 128px"
