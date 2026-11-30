@@ -6,8 +6,10 @@ import { Howl } from "howler";
 interface SoundContextType {
   soundEffectsEnabled: boolean;
   backgroundMusicEnabled: boolean;
+  backgroundMusicVolume: number;
   setSoundEffectsEnabled: (enabled: boolean) => void;
   setBackgroundMusicEnabled: (enabled: boolean) => void;
+  setBackgroundMusicVolume: (volume: number) => void;
   playClick: () => void;
   playPopupOpen: () => void;
   playPopupClose: () => void;
@@ -21,6 +23,14 @@ const SoundContext = createContext<SoundContextType | undefined>(undefined);
 
 const LS_SOUND_EFFECTS_KEY = "labapp_sound_effects";
 const LS_BG_MUSIC_KEY = "labapp_background_music";
+const LS_BG_VOLUME_KEY = "labapp_background_music_volume";
+const DEFAULT_BG_VOLUME = 40;
+const MAX_RAW_BG_VOLUME = 0.2;
+
+function toRawVolume(percent: number): number {
+  const clamped = Math.max(0, Math.min(100, percent));
+  return (clamped / 100) * MAX_RAW_BG_VOLUME;
+}
 
 // Direct CDN audio maps to avoid 404 HEAD probing requests to localhost
 const SFX_MAP: Record<string, string> = {
@@ -178,9 +188,26 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     }
   });
 
+  const [backgroundMusicVolume, setBackgroundMusicVolumeState] = useState<number>(() => {
+    if (typeof window === "undefined") return DEFAULT_BG_VOLUME;
+    try {
+      const storedVol = localStorage.getItem(LS_BG_VOLUME_KEY);
+      if (storedVol !== null) {
+        const parsed = Number(storedVol);
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 100) {
+          return Math.round(parsed);
+        }
+      }
+      return DEFAULT_BG_VOLUME;
+    } catch {
+      return DEFAULT_BG_VOLUME;
+    }
+  });
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const soundEffectsEnabledRef = useRef<boolean>(soundEffectsEnabled);
   const backgroundMusicEnabledRef = useRef<boolean>(backgroundMusicEnabled);
+  const backgroundMusicVolumeRef = useRef<number>(backgroundMusicVolume);
   const initialDelayTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Sync ref with state
@@ -192,6 +219,13 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     backgroundMusicEnabledRef.current = backgroundMusicEnabled;
   }, [backgroundMusicEnabled]);
 
+  useEffect(() => {
+    backgroundMusicVolumeRef.current = backgroundMusicVolume;
+    if (audioRef.current) {
+      audioRef.current.volume = toRawVolume(backgroundMusicVolume);
+    }
+  }, [backgroundMusicVolume]);
+
   // Background Music Controller with 2.5 seconds initial delay on page enter
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -199,12 +233,12 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     if (!audioRef.current) {
       const audio = new Audio("/audio/bg-music.mp3");
       audio.loop = true;
-      audio.volume = 0.15;
+      audio.volume = toRawVolume(backgroundMusicVolumeRef.current);
       audioRef.current = audio;
     }
 
     const audio = audioRef.current;
-    audio.volume = 0.15;
+    audio.volume = toRawVolume(backgroundMusicVolumeRef.current);
 
     if (backgroundMusicEnabled) {
       // Start background music after 2.5s delay upon entering the site
@@ -239,7 +273,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
 
     const unlockAudio = () => {
       if (backgroundMusicEnabledRef.current && audioRef.current && audioRef.current.paused) {
-        audioRef.current.volume = 0.15;
+        audioRef.current.volume = toRawVolume(backgroundMusicVolumeRef.current);
         audioRef.current.play().catch(() => {});
       }
     };
@@ -285,8 +319,22 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       if (initialDelayTimerRef.current) {
         clearTimeout(initialDelayTimerRef.current);
       }
-      audioRef.current.volume = 0.15;
+      audioRef.current.volume = toRawVolume(backgroundMusicVolumeRef.current);
       audioRef.current.play().catch(() => {});
+    }
+  };
+
+  const setBackgroundMusicVolume = (volume: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(volume)));
+    setBackgroundMusicVolumeState(clamped);
+    backgroundMusicVolumeRef.current = clamped;
+    if (audioRef.current) {
+      audioRef.current.volume = toRawVolume(clamped);
+    }
+    try {
+      localStorage.setItem(LS_BG_VOLUME_KEY, String(clamped));
+    } catch {
+      // ignore localStorage errors
     }
   };
 
@@ -388,8 +436,10 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       value={{
         soundEffectsEnabled,
         backgroundMusicEnabled,
+        backgroundMusicVolume,
         setSoundEffectsEnabled,
         setBackgroundMusicEnabled,
+        setBackgroundMusicVolume,
         playClick,
         playPopupOpen,
         playPopupClose,
