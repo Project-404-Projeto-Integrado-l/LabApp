@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useTheme } from "@/providers/theme-provider";
 
 export type MascotPose = "question" | "happy" | "nervous";
 
@@ -11,15 +12,18 @@ interface QuizMascotProps {
 }
 
 export function QuizMascot({ pose, dialogueText, className = "" }: QuizMascotProps) {
+  const { theme } = useTheme();
+  const suffix = theme === "light" ? "-original" : "";
+
   const getPoseSrc = (p: MascotPose) => {
     switch (p) {
       case "happy":
-        return "/characters/happy.svg";
+        return `/characters/happy${suffix}.svg`;
       case "nervous":
-        return "/characters/nervous.svg";
+        return `/characters/nervous${suffix}.svg`;
       case "question":
       default:
-        return "/characters/question.svg";
+        return `/characters/question${suffix}.svg`;
     }
   };
 
