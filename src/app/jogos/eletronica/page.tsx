@@ -21,6 +21,7 @@ import { QuizMascot, MascotPose } from "@/components/quiz/quiz-mascot";
 import { CircuitoResultModal } from "@/components/modals/circuito-result-modal";
 import { CircuitoErrorModal, SlotValidationError } from "@/components/modals/circuito-error-modal";
 import { useSoundEffects } from "@/providers/sound-provider";
+import { useAuth } from "@/providers/auth-provider";
 import {
   CircuitChallenge,
   AVAILABLE_COMPONENTS,
@@ -30,6 +31,7 @@ import {
 export default function JogoEletronicaPage() {
   const router = useRouter();
   const { playClick, playSuccess, playError, playToggle } = useSoundEffects();
+  const { refreshProfile } = useAuth();
 
   const [circuits] = useState<CircuitChallenge[]>(() => getStoredCircuits());
   const [currentCircuitIndex, setCurrentCircuitIndex] = useState(0);
@@ -206,6 +208,15 @@ export default function JogoEletronicaPage() {
       setMascotPose("happy");
       setMascotSpeech("Circuito energizado com sucesso! Todas as conexões estão corretas! 🎉");
       playSuccess();
+
+      const earnedXp = currentCircuit.xpReward || 50;
+      fetch("/api/profile/xp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ points: earnedXp, game_type: "eletronica" }),
+      })
+        .then((res) => (res.ok ? refreshProfile() : undefined))
+        .catch(() => {});
 
       setTimeout(() => {
         setIsSuccessModalOpen(true);

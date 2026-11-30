@@ -1,99 +1,184 @@
--- 1. CRIAR BUCKET DE STORAGE PÚBLICO PARA ILUSTRAÇÕES DE FLASHCARDS
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('flashcard-images', 'flashcard-images', true)
-ON CONFLICT (id) DO NOTHING;
+-- ==============================================================================
+-- LabApp — Schema de Autenticação, Perfis (Admin + Alunos por PIN) e XP
+-- Execute este script no SQL Editor do seu projeto Supabase.
+-- ==============================================================================
 
--- Política de permissão pública para leitura do bucket
-CREATE POLICY "Leitura publica de imagens dos flashcards"
-ON storage.objects FOR SELECT
-USING (bucket_id = 'flashcard-images');
-
--- Política para permitir upload no bucket
-CREATE POLICY "Permitir upload de imagens dos flashcards"
-ON storage.objects FOR INSERT
-WITH CHECK (bucket_id = 'flashcard-images');
-
-
--- 2. TABELA DE FLASHCARDS (Ilustrações, peças, componentes e placas)
-CREATE TABLE IF NOT EXISTS public.flashcards (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    title VARCHAR(150) NOT NULL,
-    category VARCHAR(50) NOT NULL DEFAULT 'componentes', -- 'placas', 'sensores', 'componentes', 'atuadores'
-    description TEXT NOT NULL,
-    image_url TEXT,
-    difficulty VARCHAR(20) DEFAULT 'facil', -- 'facil', 'medio', 'dificil'
-    created_at TIMESTAMPTZ DEFAULT NOW()
+-- 1. Tabela de Perfis vinculada ao auth.users do Supabase
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  role text NOT NULL DEFAULT 'student' CHECK (role IN ('admin', 'student')),
+  name text NOT NULL,
+  username text UNIQUE NOT NULL,
+  turma text,
+  xp integer NOT NULL DEFAULT 0 CHECK (xp >= 0),
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
+CREATE INDEX IF NOT EXISTS idx_profiles_username ON public.profiles(username);
+CREATE INDEX IF NOT EXISTS idx_profiles_xp ON public.profiles(xp DESC);
 
--- 3. TABELA DE PERGUNTAS DO QUIZ
-CREATE TABLE IF NOT EXISTS public.quiz_questions (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    question TEXT NOT NULL,
-    options JSONB NOT NULL, -- Ex: ["5V", "3.3V", "12V", " GND"]
-    correct_option_index INT NOT NULL DEFAULT 0,
-    explanation TEXT,
-    category VARCHAR(50) DEFAULT 'general',
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+-- 2. Trigger para atualizar updated_at automaticamente
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$;
 
--- Políticas RLS para tabela quiz_questions
-ALTER TABLE public.quiz_questions ENABLE ROW LEVEL SECURITY;
+DROP TRIGGER IF EXISTS trg_profiles_updated_at ON public.profiles;
+CREATE TRIGGER trg_profiles_updated_at
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.set_updated_at();
 
-DROP POLICY IF EXISTS "Permitir leitura pública de quiz_questions" ON public.quiz_questions;
-CREATE POLICY "Permitir leitura pública de quiz_questions" ON public.quiz_questions FOR SELECT USING (true);
+-- 3. Trigger opcional para criar perfil automaticamente ao criar usuário no Dashboard
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_role text;
+  v_name text;
+  v_username text;
+BEGIN
+  v_role := COALESCE(NEW.raw_app_meta_data ->> 'role', 'student');
+  IF v_role NOT IN ('admin', 'student') THEN
+    v_role := 'student';
+  END IF;
 
-DROP POLICY IF EXISTS "Permitir inserção pública de quiz_questions" ON public.quiz_questions;
-CREATE POLICY "Permitir inserção pública de quiz_questions" ON public.quiz_questions FOR INSERT WITH CHECK (true);
+  v_username := COALESCE(
+    NULLIF(NEW.raw_user_meta_data ->> 'username', ''),
+    NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+    NEW.id::text
+  );
 
-DROP POLICY IF EXISTS "Permitir atualização pública de quiz_questions" ON public.quiz_questions;
-CREATE POLICY "Permitir atualização pública de quiz_questions" ON public.quiz_questions FOR UPDATE USING (true);
+  v_name := COALESCE(
+    NULLIF(NEW.raw_user_meta_data ->> 'name', ''),
+    v_username
+  );
 
-DROP POLICY IF EXISTS "Permitir deleção pública de quiz_questions" ON public.quiz_questions;
-CREATE POLICY "Permitir deleção pública de quiz_questions" ON public.quiz_questions FOR DELETE USING (true);
+  INSERT INTO public.profiles (id, role, name, username, turma)
+  VALUES (
+    NEW.id,
+    v_role,
+    v_name,
+    lower(v_username),
+    NULLIF(NEW.raw_user_meta_data ->> 'turma', '')
+  )
+  ON CONFLICT (id) DO NOTHING;
 
+  RETURN NEW;
+END;
+$$;
 
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_auth_user();
 
--- 4. TABELA DE RANKING E LEADERBOARD DOS JOGOS
-CREATE TABLE IF NOT EXISTS public.rankings (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    player_name VARCHAR(100) NOT NULL,
-    game_type VARCHAR(50) NOT NULL, -- 'eletronica', 'quiz', 'memorizacao'
-    score INT NOT NULL DEFAULT 0,
-    duration_seconds INT DEFAULT 0,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+-- 4. Função auxiliar segura para verificar se o usuário logado é Admin
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles
+    WHERE id = auth.uid()
+      AND role = 'admin'
+      AND is_active = true
+  );
+$$;
 
+-- 5. Habilitar Row Level Security (RLS)
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
--- 5. TABELA DE PROGRESSO DO JOGADOR/ALUNO
-CREATE TABLE IF NOT EXISTS public.user_progress (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    player_name VARCHAR(100) NOT NULL,
-    module_name VARCHAR(100) NOT NULL,
-    is_completed BOOLEAN DEFAULT FALSE,
-    score INT DEFAULT 0,
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+DROP POLICY IF EXISTS "Usuários podem ver o próprio perfil" ON public.profiles;
+CREATE POLICY "Usuários podem ver o próprio perfil"
+  ON public.profiles
+  FOR SELECT
+  TO authenticated
+  USING (auth.uid() = id);
 
+DROP POLICY IF EXISTS "Admins têm acesso total aos perfis" ON public.profiles;
+CREATE POLICY "Admins têm acesso total aos perfis"
+  ON public.profiles
+  FOR ALL
+  TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
--- ========================================================
--- SEED DE DADOS DE EXEMPLO PARA TESTES INICIAIS NO LABAPP
--- ========================================================
+-- 6. RPC segura para somar XP ao usuário logado (evita manipulação arbitrária de role/xp)
+CREATE OR REPLACE FUNCTION public.add_my_xp(points integer)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_new_xp integer;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Não autenticado';
+  END IF;
 
--- Inserir alguns Flashcards de teste
-INSERT INTO public.flashcards (title, category, description, difficulty)
-VALUES
-('Arduino Uno', 'placas', 'Placa de microcontrolador baseada no ATmega328P. É o cérebro principal para projetos de robótica básica.', 'facil'),
-('Resistor 220Ω', 'componentes', 'Componente eletrônico passivo que limita a corrente elétrica para proteger LEDs contra queima.', 'facil'),
-('LED (Diodo Emissor de Luz)', 'componentes', 'Componente semicondutor que emite luz quando a corrente elétrica flui do anodo (+) para o catodo (-).', 'facil'),
-('Sensor Ultrassônico HC-SR04', 'sensores', 'Sensor que mede distâncias enviando ondas sonoras de alta frequência e calculando o tempo de retorno do eco.', 'medio'),
-('Servomotor SG90', 'atuadores', 'Motor de precisão que permite controlar o ângulo de rotação (geralmente de 0° a 180°).', 'medio')
-ON CONFLICT DO NOTHING;
+  IF points <= 0 OR points > 500 THEN
+    RAISE EXCEPTION 'Quantidade de XP inválida';
+  END IF;
 
--- Inserir algumas Perguntas do Quiz de teste
-INSERT INTO public.quiz_questions (question, options, correct_option_index, explanation, category)
-VALUES
-('Qual pino do Arduino Uno deve ser conectado ao terminal negativo de um circuito?', '["5V", "GND", "RESET", "AREF"]', 1, 'GND significa Ground (Terra) e representa o polo negativo/referência de 0V no circuito.', 'eletronica'),
-('Qual função no código do Arduino é executada repetidamente em um loop infinito?', '["setup()", "loop()", "pinMode()", "digitalWrite()"]', 1, 'A função void loop() roda continuamente enquanto o Arduino estiver ligado.', 'programacao'),
-('Qual componente é essencial para evitar que um LED queime ao ser conectado a uma fonte de 5V?', '["Capacitor", "Resistor", "Potenciômetro", "Diodo Zener"]', 1, 'O resistor limita a corrente elétrica que passa pelo LED, impedindo sobrecarga térmica.', 'eletronica')
-ON CONFLICT DO NOTHING;
+  UPDATE public.profiles
+  SET xp = xp + points
+  WHERE id = auth.uid() AND is_active = true
+  RETURNING xp INTO v_new_xp;
+
+  RETURN COALESCE(v_new_xp, 0);
+END;
+$$;
+
+-- 7. RPC segura para consultar o Ranking de alunos sem expor dados sensíveis
+CREATE OR REPLACE FUNCTION public.get_student_leaderboard(limit_count integer DEFAULT 20)
+RETURNS TABLE (
+  id uuid,
+  name text,
+  turma text,
+  xp integer
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT p.id, p.name, p.turma, p.xp
+  FROM public.profiles p
+  WHERE p.role = 'student'
+    AND p.is_active = true
+  ORDER BY p.xp DESC, p.created_at ASC
+  LIMIT GREATEST(1, LEAST(limit_count, 100));
+$$;
+
+GRANT EXECUTE ON FUNCTION public.add_my_xp(integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_student_leaderboard(integer) TO anon, authenticated;
+
+-- ==============================================================================
+-- COMO PROMOVER O PRIMEIRO ADMINISTRADOR:
+-- 1. No Supabase Dashboard -> Authentication -> Users -> Add User,
+--    crie o usuário do professor/admin com e-mail real e SENHA FORTE.
+-- 2. Execute o SQL abaixo substituindo 'admin@sua-escola.com' pelo e-mail criado:
+--
+-- UPDATE public.profiles p
+-- SET role = 'admin', name = 'Administrador LabiNEC'
+-- FROM auth.users u
+-- WHERE p.id = u.id AND u.email = 'admin@sua-escola.com';
+-- ==============================================================================

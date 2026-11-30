@@ -17,6 +17,7 @@ import { QuizOption, OptionStatus } from "@/components/quiz/quiz-option";
 import { QuizMascot, MascotPose } from "@/components/quiz/quiz-mascot";
 import { QuizResultModal } from "@/components/modals/quiz-result-modal";
 import { useSoundEffects } from "@/providers/sound-provider";
+import { useAuth } from "@/providers/auth-provider";
 import { supabase, QuizQuestion } from "@/lib/supabase";
 
 interface ExtendedQuizQuestion extends QuizQuestion {
@@ -83,6 +84,7 @@ const XP_PER_CORRECT_ANSWER = 20;
 export default function QuizPlayPage() {
   const router = useRouter();
   const { playSuccess, playError, playClick } = useSoundEffects();
+  const { refreshProfile } = useAuth();
 
   const [questions, setQuestions] = useState<ExtendedQuizQuestion[]>(DEFAULT_QUIZ_QUESTIONS);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -158,18 +160,14 @@ export default function QuizPlayPage() {
     playClick();
 
     if (isLastQuestion) {
-      try {
-        supabase
-          .from("rankings")
-          .insert({
-            player_name: "Você",
-            game_type: "quiz",
-            score: (correctCount + (selectedOption === currentQuestion.correct_option_index ? 1 : 0)) * XP_PER_CORRECT_ANSWER,
-            duration_seconds: 45,
-          })
-          .then(() => {});
-      } catch {
-        // guest mode
+      if (totalXp > 0) {
+        fetch("/api/profile/xp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ points: totalXp, game_type: "quiz" }),
+        })
+          .then((res) => (res.ok ? refreshProfile() : undefined))
+          .catch(() => {});
       }
 
       setIsCompletedModalOpen(true);

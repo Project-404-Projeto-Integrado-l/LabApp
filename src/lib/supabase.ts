@@ -1,13 +1,32 @@
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 
-if (supabaseUrl.includes("placeholder")) {
+export const isSupabaseConfigured =
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) &&
+  !supabaseUrl.includes("placeholder");
+
+if (!isSupabaseConfigured && typeof window !== "undefined") {
   console.warn("⚠️ Supabase URL é um placeholder. Verifique seu arquivo .env.local e reinicie o servidor dev.");
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
+
+export type UserRole = "admin" | "student";
+
+export interface UserProfile {
+  id: string;
+  role: UserRole;
+  name: string;
+  username: string;
+  turma: string | null;
+  xp: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
 
 export type GameType = "eletronica" | "quiz" | "memorizacao";
 
