@@ -14,6 +14,7 @@ import {
   LogOut,
   Loader2,
   GraduationCap,
+  BarChart3,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { useAuth } from "@/providers/auth-provider";
@@ -141,7 +142,7 @@ export default function PerfilPage() {
                 <h2 className="text-xl font-extrabold text-lab-text">
                   Painéis de Gestão
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   <Link
                     href="/admin/alunos"
                     className="bg-lab-surface border border-lab-border hover:border-lab-primary-strong rounded-2xl p-6 flex flex-col gap-3 transition-colors"
@@ -154,6 +155,21 @@ export default function PerfilPage() {
                     </h3>
                     <p className="text-sm text-lab-muted font-semibold">
                       Cadastrar novos alunos, gerar/redefinir PINs numéricos, organizar turmas e acompanhar XP.
+                    </p>
+                  </Link>
+
+                  <Link
+                    href="/admin/relatorio"
+                    className="bg-lab-surface border border-lab-border hover:border-lab-primary-strong rounded-2xl p-6 flex flex-col gap-3 transition-colors"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-lab-success-bg border border-lab-success-border/50 flex items-center justify-center">
+                      <BarChart3 className="w-6 h-6 text-lab-success-text" />
+                    </div>
+                    <h3 className="text-lg font-bold text-lab-text">
+                      Relatório de Alunos
+                    </h3>
+                    <p className="text-sm text-lab-muted font-semibold">
+                      Visualizar métricas de progresso, tempo investido e erros cometidos nas atividades.
                     </p>
                   </Link>
 

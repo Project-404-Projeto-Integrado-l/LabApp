@@ -121,7 +121,7 @@ function AdminLoginForm() {
             htmlFor="admin-password"
             className="text-sm font-bold text-lab-text"
           >
-            Senha Forte
+            Senha
           </label>
           <div className="relative">
             <Lock className="w-5 h-5 text-lab-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

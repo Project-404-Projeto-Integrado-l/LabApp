@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -116,6 +116,11 @@ export default function MemorizacaoPage() {
   const [correctCount, setCorrectCount] = useState(0);
   const [incorrectCount, setIncorrectCount] = useState(0);
   const [isCompletedModalOpen, setIsCompletedModalOpen] = useState(false);
+  const startedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
 
   // Mascot state
   const [mascotPose, setMascotPose] = useState<MascotPose>("question");
@@ -215,6 +220,25 @@ export default function MemorizacaoPage() {
     playClick();
 
     if (isLastCard) {
+      const durationSeconds = startedAtRef.current
+        ? Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000))
+        : 0;
+
+      fetch("/api/profile/attempt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          game_type: "memorizacao",
+          activity_title:
+            gameMode === "ludico" ? "Memorização (Modo Lúdico)" : "Memorização (Modo Avançado)",
+          score_xp: 0,
+          correct_count: correctCount,
+          error_count: incorrectCount,
+          duration_seconds: durationSeconds,
+          completed: true,
+        }),
+      }).catch(() => {});
+
       setIsCompletedModalOpen(true);
     } else {
       setCurrentIndex((prev) => prev + 1);
@@ -230,6 +254,7 @@ export default function MemorizacaoPage() {
   };
 
   const handleRestart = () => {
+    startedAtRef.current = Date.now();
     setCurrentIndex(0);
     setSelectedOption(null);
     setTypedAnswer("");

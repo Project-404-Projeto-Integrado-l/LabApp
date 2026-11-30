@@ -8,7 +8,7 @@ import {
   Search,
   Edit3,
   Trash2,
-  KeyRound,
+  Zap,
   CheckCircle2,
   XCircle,
   RefreshCw,
@@ -304,7 +304,7 @@ export default function AdminAlunosPage() {
               <span>Painel Administrativo</span>
             </div>
             <h1 className="text-3xl md:text-4xl font-extrabold text-lab-text">
-              Gestão de Alunos e PINs
+              Gestão de Alunos
             </h1>
             <p className="text-sm md:text-base text-lab-muted font-semibold">
               Cadastre alunos com usuário simples e PIN numérico, acompanhe o XP e gerencie acessos.
@@ -412,7 +412,7 @@ export default function AdminAlunosPage() {
 
               <div className="bg-lab-surface border border-lab-border rounded-2xl p-5 flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-lab-amber-bg border border-lab-amber-border/50 flex items-center justify-center">
-                  <KeyRound className="w-6 h-6 text-lab-amber-text" />
+                  <Zap className="w-6 h-6 text-lab-amber-text" />
                 </div>
                 <div>
                   <p className="text-xs font-bold uppercase text-lab-muted">
