@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -54,6 +54,12 @@ export default function JogoEletronicaPage() {
   const [simulationErrors, setSimulationErrors] = useState<SlotValidationError[]>([]);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
+  const [circuitErrorCount, setCircuitErrorCount] = useState(0);
+  const circuitStartedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    circuitStartedAtRef.current = Date.now();
+  }, [currentCircuitIndex]);
 
   // Mascot state
   const [mascotPose, setMascotPose] = useState<MascotPose>("question");
@@ -75,6 +81,7 @@ export default function JogoEletronicaPage() {
     setIsSimulating(false);
     setActiveHintSlotId(null);
     setHoveredHintSlotId(null);
+    setCircuitErrorCount(0);
     setMascotPose("question");
     const target = circuits[index];
     setMascotSpeech(
@@ -210,10 +217,22 @@ export default function JogoEletronicaPage() {
       playSuccess();
 
       const earnedXp = currentCircuit.xpReward || 50;
-      fetch("/api/profile/xp", {
+      const durationSeconds = circuitStartedAtRef.current
+        ? Math.max(1, Math.round((Date.now() - circuitStartedAtRef.current) / 1000))
+        : 0;
+
+      fetch("/api/profile/attempt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ points: earnedXp, game_type: "eletronica" }),
+        body: JSON.stringify({
+          game_type: "eletronica",
+          activity_title: currentCircuit.title,
+          score_xp: earnedXp,
+          correct_count: 1,
+          error_count: circuitErrorCount,
+          duration_seconds: durationSeconds,
+          completed: true,
+        }),
       })
         .then((res) => (res.ok ? refreshProfile() : undefined))
         .catch(() => {});
@@ -225,6 +244,7 @@ export default function JogoEletronicaPage() {
     } else {
       setIsCircuitEnergized(false);
       setSimulationErrors(errors);
+      setCircuitErrorCount((prev) => prev + 1);
       setMascotPose("nervous");
       setMascotSpeech("Ops! O circuito apresentou falha de ligação. Vamos revisar os componentes?");
       playError();

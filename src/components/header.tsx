@@ -19,6 +19,7 @@ import {
   LogOut,
   User,
   ShieldCheck,
+  BarChart3,
 } from "lucide-react";
 import { RankingModal } from "@/components/modals/ranking-modal";
 import { ConfigModal } from "@/components/modals/config-modal";
@@ -116,6 +117,17 @@ export function Header() {
               >
                 <Users className="w-5 h-5 text-lab-lavender-text" />
                 <span>Alunos</span>
+              </Link>
+              <Link
+                href="/admin/relatorio"
+                className={`flex items-center gap-1.5 py-2 text-base transition-colors ${
+                  pathname === "/admin/relatorio"
+                    ? "border-b-2 border-lab-lavender text-lab-lavender-text font-bold"
+                    : "text-lab-muted hover:text-lab-text font-semibold"
+                }`}
+              >
+                <BarChart3 className="w-5 h-5 text-lab-lavender-text" />
+                <span>Relatório</span>
               </Link>
               <Link
                 href="/admin/circuitos"
@@ -368,6 +380,19 @@ export function Header() {
               >
                 <Users className="w-6 h-6 text-lab-lavender-text" />
                 <span>Gerenciar Alunos</span>
+              </Link>
+
+              <Link
+                href="/admin/relatorio"
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base transition-colors ${
+                  pathname === "/admin/relatorio"
+                    ? "bg-lab-lavender-bg border-l-4 border-lab-lavender text-lab-lavender-text font-bold"
+                    : "text-lab-text hover:bg-lab-tint font-semibold"
+                }`}
+              >
+                <BarChart3 className="w-6 h-6 text-lab-lavender-text" />
+                <span>Relatório</span>
               </Link>
 
               <Link

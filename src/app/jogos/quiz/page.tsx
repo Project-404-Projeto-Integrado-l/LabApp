@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -96,6 +96,11 @@ export default function QuizPlayPage() {
   const [mascotDialogue, setMascotDialogue] = useState<string>("");
   const [isCompletedModalOpen, setIsCompletedModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const startedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
 
   useEffect(() => {
     async function loadQuestions() {
@@ -160,15 +165,25 @@ export default function QuizPlayPage() {
     playClick();
 
     if (isLastQuestion) {
-      if (totalXp > 0) {
-        fetch("/api/profile/xp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ points: totalXp, game_type: "quiz" }),
-        })
-          .then((res) => (res.ok ? refreshProfile() : undefined))
-          .catch(() => {});
-      }
+      const durationSeconds = startedAtRef.current
+        ? Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000))
+        : 0;
+
+      fetch("/api/profile/attempt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          game_type: "quiz",
+          activity_title: "Quiz de Robótica e Arduino",
+          score_xp: totalXp,
+          correct_count: correctCount,
+          error_count: incorrectCount,
+          duration_seconds: durationSeconds,
+          completed: true,
+        }),
+      })
+        .then((res) => (res.ok ? refreshProfile() : undefined))
+        .catch(() => {});
 
       setIsCompletedModalOpen(true);
     } else {
@@ -181,6 +196,7 @@ export default function QuizPlayPage() {
   };
 
   const handleRestartQuiz = useCallback(() => {
+    startedAtRef.current = Date.now();
     setCurrentIndex(0);
     setSelectedOption(null);
     setIsAnswered(false);

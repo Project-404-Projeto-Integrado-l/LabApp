@@ -171,6 +171,48 @@ $$;
 GRANT EXECUTE ON FUNCTION public.add_my_xp(integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_student_leaderboard(integer) TO anon, authenticated;
 
+-- 8. Tabela de Métricas e Tentativas das Atividades (RF24 - Relatório de Acompanhamento)
+CREATE TABLE IF NOT EXISTS public.activity_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  game_type text NOT NULL CHECK (game_type IN ('quiz', 'eletronica', 'memorizacao')),
+  activity_title text,
+  score_xp integer NOT NULL DEFAULT 0 CHECK (score_xp >= 0),
+  correct_count integer NOT NULL DEFAULT 0 CHECK (correct_count >= 0),
+  error_count integer NOT NULL DEFAULT 0 CHECK (error_count >= 0),
+  duration_seconds integer NOT NULL DEFAULT 0 CHECK (duration_seconds >= 0),
+  completed boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_activity_attempts_user ON public.activity_attempts(user_id);
+CREATE INDEX IF NOT EXISTS idx_activity_attempts_game ON public.activity_attempts(game_type);
+CREATE INDEX IF NOT EXISTS idx_activity_attempts_created ON public.activity_attempts(created_at DESC);
+
+ALTER TABLE public.activity_attempts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Usuários podem registrar suas próprias tentativas" ON public.activity_attempts;
+CREATE POLICY "Usuários podem registrar suas próprias tentativas"
+  ON public.activity_attempts
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Usuários podem ver suas próprias tentativas" ON public.activity_attempts;
+CREATE POLICY "Usuários podem ver suas próprias tentativas"
+  ON public.activity_attempts
+  FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Admins podem ver todas as tentativas" ON public.activity_attempts;
+CREATE POLICY "Admins podem ver todas as tentativas"
+  ON public.activity_attempts
+  FOR ALL
+  TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
 -- ==============================================================================
 -- COMO PROMOVER O PRIMEIRO ADMINISTRADOR:
 -- 1. No Supabase Dashboard -> Authentication -> Users -> Add User,
