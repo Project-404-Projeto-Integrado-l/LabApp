@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Image from "next/image";
 import { AlertCircle, RotateCcw, Lightbulb, XCircle } from "lucide-react";
 import { useSoundEffects } from "@/providers/sound-provider";
+import { useTheme } from "@/providers/theme-provider";
 import { AVAILABLE_COMPONENTS } from "@/lib/circuitos-data";
 
 export interface SlotValidationError {
@@ -29,6 +30,8 @@ export function CircuitoErrorModal({
   onClose,
 }: CircuitoErrorModalProps) {
   const { playPopupOpen, playError, playClick } = useSoundEffects();
+  const { theme } = useTheme();
+  const characterSrc = theme === "light" ? "/characters/nervous-original.svg" : "/characters/nervous.svg";
 
   useEffect(() => {
     if (isOpen) {
@@ -65,7 +68,7 @@ export function CircuitoErrorModal({
         <div className="flex flex-col items-center text-center gap-3 relative z-10">
           <div className="relative w-28 h-36 sm:w-32 sm:h-40 flex items-center justify-center">
             <Image
-              src="/characters/nervous.svg"
+              src={characterSrc}
               alt="Mascote Pensativo"
               fill
               sizes="(max-width: 640px) 112px, 128px"
