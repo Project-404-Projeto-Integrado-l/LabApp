@@ -104,7 +104,7 @@ A interface e as mecânicas foram desenhadas seguindo critérios rigorosos de Us
 | **RF26** | **Gestão de Turmas**: O professor deve conseguir criar turmas, gerar código de vinculação e associar alunos à sua respectiva sala. | Alta | RF01 | `FEITO` |
 | **RF27** | **Gerenciamento da Bancada Didática**: O professor/administrador deve poder cadastrar novos componentes, imagens, descrições e metas de circuitos práticos. | Média | Nenhum | `FEITO` |
 | **RF28** | **Filtragem por Dificuldade**: O aluno ou professor deve conseguir selecionar e filtrar desafios e quizzes por nível pedagógico (Iniciante / Intermediário). | Alta | Nenhum | `NÃO INICIADO` |
-| **RF29** | **Histórico e Conquistas**: O aluno deve conseguir visualizar no seu perfil o histórico de tentativas, circuitos finalizados e estrelas obtidas. | Média | RF22, RF25 | `NÃO INICIADO` |
+| **RF29** | **Histórico e Conquistas**: O aluno deve conseguir visualizar no seu perfil o histórico de tentativas, circuitos finalizados e estrelas obtidas. | Média | RF22, RF25 | `FEITO` |
 
 ---
 
