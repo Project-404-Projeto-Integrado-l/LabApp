@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Nunito:wght@400;600;700;800&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -81,6 +82,8 @@
 }
 
 :root {
+  --font-nunito: "Nunito", "Quicksand", ui-rounded, system-ui, sans-serif;
+  --font-jetbrains-mono: "JetBrains Mono", monospace;
   /* Official Light Mode Tokens (docs/identidade-visual/tokens/theme-colors.css) */
   --lab-color-primary: #64A8F5;
   --lab-color-primary-strong: #3B82D6;

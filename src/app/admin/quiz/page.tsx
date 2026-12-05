@@ -20,6 +20,13 @@ import {
 import { Header } from "@/components/header";
 import { supabase, QuizQuestion } from "@/lib/supabase";
 import { useSoundEffects } from "@/providers/sound-provider";
+import {
+  DIFFICULTY_OPTIONS,
+  getDifficultyBadgeClass,
+  getDifficultyLabel,
+  normalizeDifficulty,
+  PedagogicalDifficulty,
+} from "@/lib/difficulty";
 
 const SAMPLE_QUESTIONS: QuizQuestion[] = [
   {
@@ -29,6 +36,7 @@ const SAMPLE_QUESTIONS: QuizQuestion[] = [
     correct_option_index: 1,
     explanation: "GND significa Ground (Terra) e representa o polo negativo/referência de 0V no circuito.",
     category: "eletronica",
+    difficulty: "iniciante",
     created_at: new Date().toISOString(),
   },
   {
@@ -38,6 +46,7 @@ const SAMPLE_QUESTIONS: QuizQuestion[] = [
     correct_option_index: 1,
     explanation: "A função void loop() roda continuamente enquanto o Arduino estiver ligado.",
     category: "programacao",
+    difficulty: "iniciante",
     created_at: new Date().toISOString(),
   },
   {
@@ -47,6 +56,7 @@ const SAMPLE_QUESTIONS: QuizQuestion[] = [
     correct_option_index: 1,
     explanation: "O resistor limita a corrente elétrica que passa pelo LED, impedindo sobrecarga térmica.",
     category: "eletronica",
+    difficulty: "intermediario",
     created_at: new Date().toISOString(),
   },
   {
@@ -56,6 +66,7 @@ const SAMPLE_QUESTIONS: QuizQuestion[] = [
     correct_option_index: 1,
     explanation: "No Arduino Uno (baseado em 5V), o estado HIGH fornece uma tensão contínua de 5 Volts.",
     category: "hardware",
+    difficulty: "avancado",
     created_at: new Date().toISOString(),
   },
 ];
@@ -66,6 +77,7 @@ export default function AdminQuizPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("todas");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string>("todas");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<QuizQuestion | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -73,6 +85,7 @@ export default function AdminQuizPage() {
 
   const [formQuestion, setFormQuestion] = useState("");
   const [formCategory, setFormCategory] = useState("eletronica");
+  const [formDifficulty, setFormDifficulty] = useState<PedagogicalDifficulty>("iniciante");
   const [formOptions, setFormOptions] = useState<string[]>(["", "", "", ""]);
   const [formCorrectIndex, setFormCorrectIndex] = useState(0);
   const [formExplanation, setFormExplanation] = useState("");
@@ -176,6 +189,7 @@ export default function AdminQuizPage() {
     setEditingQuestion(null);
     setFormQuestion("");
     setFormCategory("eletronica");
+    setFormDifficulty("iniciante");
     setFormOptions(["", "", "", ""]);
     setFormCorrectIndex(0);
     setFormExplanation("");
@@ -187,6 +201,7 @@ export default function AdminQuizPage() {
     setEditingQuestion(q);
     setFormQuestion(q.question);
     setFormCategory(q.category || "eletronica");
+    setFormDifficulty(normalizeDifficulty(q.difficulty));
     setFormOptions(Array.isArray(q.options) && q.options.length >= 4 ? [...q.options] : [q.options[0] || "", q.options[1] || "", q.options[2] || "", q.options[3] || ""]);
     setFormCorrectIndex(q.correct_option_index || 0);
     setFormExplanation(q.explanation || "");
@@ -221,14 +236,25 @@ export default function AdminQuizPage() {
       correct_option_index: formCorrectIndex,
       explanation: formExplanation.trim(),
       category: formCategory.toLowerCase().trim(),
+      difficulty: formDifficulty,
     };
 
     try {
       if (editingQuestion) {
-        const { error } = await supabase
+        let { error } = await supabase
           .from("quiz_questions")
           .update(payload)
           .eq("id", editingQuestion.id);
+
+        if (error && error.message?.includes("difficulty")) {
+          const { difficulty: _omit, ...fallbackPayload } = payload;
+          void _omit;
+          const retry = await supabase
+            .from("quiz_questions")
+            .update(fallbackPayload)
+            .eq("id", editingQuestion.id);
+          error = retry.error;
+        }
 
         if (error) {
           console.error("Erro ao atualizar no Supabase:", error);
@@ -239,9 +265,18 @@ export default function AdminQuizPage() {
           await fetchQuestions();
         }
       } else {
-        const { error } = await supabase
+        let { error } = await supabase
           .from("quiz_questions")
           .insert([payload]);
+
+        if (error && error.message?.includes("difficulty")) {
+          const { difficulty: _omit, ...fallbackPayload } = payload;
+          void _omit;
+          const retry = await supabase
+            .from("quiz_questions")
+            .insert([fallbackPayload]);
+          error = retry.error;
+        }
 
         if (error) {
           console.error("Erro ao inserir no Supabase:", error);
@@ -307,6 +342,7 @@ export default function AdminQuizPage() {
         correct_option_index: q.correct_option_index,
         explanation: q.explanation,
         category: q.category,
+        difficulty: q.difficulty || "iniciante",
       }));
 
       const { error } = await supabase
@@ -338,8 +374,10 @@ export default function AdminQuizPage() {
       (q.explanation && q.explanation.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesCategory = selectedCategory === "todas" || (q.category || "geral").toLowerCase() === selectedCategory.toLowerCase();
+    const matchesDifficulty =
+      selectedDifficulty === "todas" || normalizeDifficulty(q.difficulty) === selectedDifficulty;
 
-    return matchesSearch && matchesCategory;
+    return matchesSearch && matchesCategory && matchesDifficulty;
   });
 
   return (
@@ -483,6 +521,20 @@ export default function AdminQuizPage() {
                 {cat} ({questions.filter((q) => (q.category || "geral").toLowerCase() === cat.toLowerCase()).length})
               </button>
             ))}
+
+            <select
+              value={selectedDifficulty}
+              onChange={(e) => setSelectedDifficulty(e.target.value)}
+              aria-label="Filtrar por dificuldade"
+              className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-lab-tint border border-lab-border text-lab-text focus:outline-none focus:border-lab-primary cursor-pointer"
+            >
+              <option value="todas">Todos os Níveis</option>
+              {DIFFICULTY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -523,6 +575,13 @@ export default function AdminQuizPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="bg-lab-lavender-bg border border-lab-lavender-border text-lab-lavender-text px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider">
                           {q.category || "geral"}
+                        </span>
+                        <span
+                          className={`border px-2.5 py-0.5 rounded-lg text-xs font-bold ${getDifficultyBadgeClass(
+                            q.difficulty
+                          )}`}
+                        >
+                          {getDifficultyLabel(q.difficulty)}
                         </span>
                       </div>
                       <h2 className="text-lg md:text-xl font-bold text-lab-text leading-snug">
@@ -648,18 +707,39 @@ export default function AdminQuizPage() {
                 />
               </div>
 
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-bold text-lab-text">
-                  Categoria *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formCategory}
-                  onChange={(e) => setFormCategory(e.target.value)}
-                  placeholder="eletronica, programacao, hardware, etc."
-                  className="w-full bg-lab-tint border border-lab-border rounded-xl p-3 text-lab-text placeholder-lab-muted text-sm focus:outline-none focus:border-lab-primary"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-bold text-lab-text">
+                    Categoria *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formCategory}
+                    onChange={(e) => setFormCategory(e.target.value)}
+                    placeholder="eletronica, programacao, hardware, etc."
+                    className="w-full bg-lab-tint border border-lab-border rounded-xl p-3 text-lab-text placeholder-lab-muted text-sm focus:outline-none focus:border-lab-primary"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-bold text-lab-text">
+                    Dificuldade *
+                  </label>
+                  <select
+                    value={formDifficulty}
+                    onChange={(e) =>
+                      setFormDifficulty(e.target.value as PedagogicalDifficulty)
+                    }
+                    className="w-full bg-lab-tint border border-lab-border rounded-xl p-3 text-lab-text text-sm font-semibold focus:outline-none focus:border-lab-primary cursor-pointer"
+                  >
+                    {DIFFICULTY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="flex flex-col gap-3">

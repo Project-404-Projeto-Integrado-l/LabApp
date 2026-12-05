@@ -12,7 +12,9 @@ interface CircuitoResultModalProps {
   xpGained: number;
   totalSlots: number;
   hasNextCircuit: boolean;
+  nextDifficultyLabel?: string | null;
   onNextCircuit: () => void;
+  onNextDifficulty?: () => void;
   onRestart: () => void;
   onBackToGames: () => void;
 }
@@ -23,7 +25,9 @@ export function CircuitoResultModal({
   xpGained,
   totalSlots,
   hasNextCircuit,
+  nextDifficultyLabel,
   onNextCircuit,
+  onNextDifficulty,
   onRestart,
   onBackToGames,
 }: CircuitoResultModalProps) {
@@ -155,9 +159,21 @@ export function CircuitoResultModal({
                 playClick();
                 onNextCircuit();
               }}
-              className="w-full sm:w-1/3 bg-lab-primary-strong hover:bg-lab-primary dark:bg-lab-primary dark:hover:bg-lab-primary-strong text-white dark:text-[#121926] py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer active:scale-98"
+              className="w-full sm:w-1/3 bg-lab-primary-strong hover:bg-lab-primary text-lab-primary-btn-text py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>Próximo</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : nextDifficultyLabel && onNextDifficulty ? (
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                onNextDifficulty();
+              }}
+              className="w-full sm:w-1/3 bg-lab-primary-strong hover:bg-lab-primary text-lab-primary-btn-text py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <span>Ir para {nextDifficultyLabel}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
@@ -167,7 +183,7 @@ export function CircuitoResultModal({
                 playClick();
                 onBackToGames();
               }}
-              className="w-full sm:w-1/3 bg-lab-secondary hover:opacity-90 text-[#1E2B3C] dark:text-[#121926] py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer active:scale-98"
+              className="w-full sm:w-1/3 bg-lab-secondary hover:opacity-90 text-[#1E2B3C] dark:text-[#121926] py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>Concluir</span>
               <Trophy className="w-4 h-4" />

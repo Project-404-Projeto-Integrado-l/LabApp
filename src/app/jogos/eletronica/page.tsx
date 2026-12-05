@@ -27,13 +27,22 @@ import {
   AVAILABLE_COMPONENTS,
   getStoredCircuits,
 } from "@/lib/circuitos-data";
+import {
+  DIFFICULTY_OPTIONS,
+  getDifficultyBadgeClass,
+  getDifficultyLabel,
+  getNextDifficulty,
+  normalizeDifficulty,
+  PedagogicalDifficulty,
+} from "@/lib/difficulty";
 
 export default function JogoEletronicaPage() {
   const router = useRouter();
   const { playClick, playSuccess, playError, playToggle } = useSoundEffects();
-  const { refreshProfile } = useAuth();
+  const { refreshProfile, isAdmin } = useAuth();
 
   const [circuits] = useState<CircuitChallenge[]>(() => getStoredCircuits());
+  const [difficultyFilter, setDifficultyFilter] = useState<"todos" | PedagogicalDifficulty>("todos");
   const [currentCircuitIndex, setCurrentCircuitIndex] = useState(0);
   const [placedComponents, setPlacedComponents] = useState<Record<string, string>>({});
 
@@ -57,9 +66,29 @@ export default function JogoEletronicaPage() {
   const [circuitErrorCount, setCircuitErrorCount] = useState(0);
   const circuitStartedAtRef = useRef<number>(0);
 
+  const difficultyCounts = useMemo(() => {
+    const counts: Record<PedagogicalDifficulty, number> = {
+      iniciante: 0,
+      intermediario: 0,
+      avancado: 0,
+    };
+    circuits.forEach((c) => {
+      counts[normalizeDifficulty(c.difficulty)] += 1;
+    });
+    return counts;
+  }, [circuits]);
+
+  const filteredCircuits = useMemo(() => {
+    if (difficultyFilter === "todos") return circuits;
+    const filtered = circuits.filter(
+      (c) => normalizeDifficulty(c.difficulty) === difficultyFilter
+    );
+    return filtered.length > 0 ? filtered : circuits;
+  }, [circuits, difficultyFilter]);
+
   useEffect(() => {
     circuitStartedAtRef.current = Date.now();
-  }, [currentCircuitIndex]);
+  }, [currentCircuitIndex, difficultyFilter]);
 
   // Mascot state
   const [mascotPose, setMascotPose] = useState<MascotPose>("question");
@@ -70,10 +99,10 @@ export default function JogoEletronicaPage() {
       : "Arraste as peças da bancada para os slots vazios no circuito ou clique para selecionar.";
   });
 
-  const currentCircuit = circuits[currentCircuitIndex] || null;
+  const currentCircuit = filteredCircuits[currentCircuitIndex] || filteredCircuits[0] || null;
 
   // Switch circuit and reset workbench states
-  const switchCircuit = (index: number) => {
+  const switchCircuit = (index: number, list: CircuitChallenge[] = filteredCircuits) => {
     setCurrentCircuitIndex(index);
     setPlacedComponents({});
     setSelectedLibraryComponent(null);
@@ -83,12 +112,22 @@ export default function JogoEletronicaPage() {
     setHoveredHintSlotId(null);
     setCircuitErrorCount(0);
     setMascotPose("question");
-    const target = circuits[index];
+    const target = list[index];
     setMascotSpeech(
       target
         ? `Desafio: ${target.practicalObjective}`
         : "Selecione as peças para iniciar a montagem."
     );
+  };
+
+  const handleSelectDifficulty = (nextFilter: "todos" | PedagogicalDifficulty) => {
+    playClick();
+    setDifficultyFilter(nextFilter);
+    const nextList =
+      nextFilter === "todos"
+        ? circuits
+        : circuits.filter((c) => normalizeDifficulty(c.difficulty) === nextFilter);
+    switchCircuit(0, nextList.length > 0 ? nextList : circuits);
   };
 
   // Determine allowed components for the current challenge
@@ -258,8 +297,28 @@ export default function JogoEletronicaPage() {
 
   const handleNextCircuit = () => {
     setIsSuccessModalOpen(false);
-    if (currentCircuitIndex < circuits.length - 1) {
+    if (currentCircuitIndex < filteredCircuits.length - 1) {
       switchCircuit(currentCircuitIndex + 1);
+    }
+  };
+
+  const activeDifficultyForProgression =
+    difficultyFilter === "todos"
+      ? normalizeDifficulty(currentCircuit?.difficulty)
+      : difficultyFilter;
+  const nextDifficultyKey = getNextDifficulty(activeDifficultyForProgression);
+  const nextDifficultyHasCircuits = nextDifficultyKey
+    ? difficultyCounts[nextDifficultyKey] > 0
+    : false;
+  const nextDifficultyLabel =
+    nextDifficultyKey && nextDifficultyHasCircuits
+      ? getDifficultyLabel(nextDifficultyKey)
+      : null;
+
+  const handleGoToNextDifficulty = () => {
+    setIsSuccessModalOpen(false);
+    if (nextDifficultyKey && nextDifficultyHasCircuits) {
+      handleSelectDifficulty(nextDifficultyKey);
     }
   };
 
@@ -299,10 +358,14 @@ export default function JogoEletronicaPage() {
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <span className="text-xs uppercase font-extrabold tracking-wider text-lab-primary-strong bg-lab-tint px-2.5 py-0.5 rounded-lg border border-lab-border">
-                  Desafio {String(currentCircuitIndex + 1).padStart(2, "0")} / {String(circuits.length).padStart(2, "0")}
+                  Desafio {String(currentCircuitIndex + 1).padStart(2, "0")} / {String(filteredCircuits.length).padStart(2, "0")}
                 </span>
-                <span className="text-xs uppercase font-bold text-lab-muted bg-lab-surface px-2.5 py-0.5 rounded-lg border border-lab-border">
-                  {currentCircuit.difficulty}
+                <span
+                  className={`text-xs font-bold px-2.5 py-0.5 rounded-lg border ${getDifficultyBadgeClass(
+                    currentCircuit.difficulty
+                  )}`}
+                >
+                  {getDifficultyLabel(currentCircuit.difficulty)}
                 </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-lab-text tracking-tight mt-1">
@@ -311,24 +374,59 @@ export default function JogoEletronicaPage() {
             </div>
           </div>
 
-          {/* Circuit Tabs / Navigator */}
-          <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1">
-            {circuits.map((c, idx) => (
+          {/* Difficulty Filter + Circuit Tabs / Navigator */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 max-w-full">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
-                key={c.id}
-                onClick={() => {
-                  playClick();
-                  switchCircuit(idx);
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  idx === currentCircuitIndex
-                    ? "bg-lab-primary-strong text-white dark:bg-lab-primary dark:text-[#121926] shadow-sm"
+                type="button"
+                onClick={() => handleSelectDifficulty("todos")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  difficultyFilter === "todos"
+                    ? "bg-lab-primary-strong text-lab-primary-btn-text"
                     : "bg-lab-surface text-lab-muted hover:bg-lab-tint hover:text-lab-text border border-lab-border"
                 }`}
               >
-                Circuito {idx + 1}
+                Todos ({circuits.length})
               </button>
-            ))}
+              {DIFFICULTY_OPTIONS.map((opt) => {
+                const count = difficultyCounts[opt.value];
+                if (count === 0) return null;
+                const active = difficultyFilter === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => handleSelectDifficulty(opt.value)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-lab-primary-strong text-lab-primary-btn-text"
+                        : "bg-lab-surface text-lab-muted hover:bg-lab-tint hover:text-lab-text border border-lab-border"
+                    }`}
+                  >
+                    {opt.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1">
+              {filteredCircuits.map((c, idx) => (
+                <button
+                  key={c.id}
+                  onClick={() => {
+                    playClick();
+                    switchCircuit(idx);
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    idx === currentCircuitIndex
+                      ? "bg-lab-primary-strong text-lab-primary-btn-text"
+                      : "bg-lab-surface text-lab-muted hover:bg-lab-tint hover:text-lab-text border border-lab-border"
+                  }`}
+                >
+                  Circuito {idx + 1}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -348,15 +446,17 @@ export default function JogoEletronicaPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin/circuitos"
-              className="text-xs font-bold text-lab-primary-strong hover:underline flex items-center gap-1 transition-colors"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Gerenciar Slots</span>
-            </Link>
-          </div>
+          {isAdmin && (
+            <div className="flex items-center gap-3">
+              <Link
+                href="/admin/circuitos"
+                className="text-xs font-bold text-lab-primary-strong hover:underline flex items-center gap-1 transition-colors"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>Gerenciar Slots</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* 3-Column Interactive Area */}
@@ -665,8 +765,10 @@ export default function JogoEletronicaPage() {
         circuitTitle={currentCircuit.title}
         xpGained={currentCircuit.xpReward || 50}
         totalSlots={totalSlots}
-        hasNextCircuit={currentCircuitIndex < circuits.length - 1}
+        hasNextCircuit={currentCircuitIndex < filteredCircuits.length - 1}
+        nextDifficultyLabel={nextDifficultyLabel}
         onNextCircuit={handleNextCircuit}
+        onNextDifficulty={handleGoToNextDifficulty}
         onRestart={() => {
           setIsSuccessModalOpen(false);
           handleClearWorkbench();
