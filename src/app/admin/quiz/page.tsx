@@ -27,49 +27,9 @@ import {
   normalizeDifficulty,
   PedagogicalDifficulty,
 } from "@/lib/difficulty";
+import { DEFAULT_QUIZ_QUESTIONS } from "@/lib/quiz-defaults";
 
-const SAMPLE_QUESTIONS: QuizQuestion[] = [
-  {
-    id: "00000000-0000-0000-0000-000000000001",
-    question: "Qual pino do Arduino Uno deve ser conectado ao terminal negativo de um circuito?",
-    options: ["5V", "GND", "RESET", "AREF"],
-    correct_option_index: 1,
-    explanation: "GND significa Ground (Terra) e representa o polo negativo/referência de 0V no circuito.",
-    category: "eletronica",
-    difficulty: "iniciante",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "00000000-0000-0000-0000-000000000002",
-    question: "Qual função no código do Arduino é executada repetidamente em um loop infinito?",
-    options: ["setup()", "loop()", "pinMode()", "digitalWrite()"],
-    correct_option_index: 1,
-    explanation: "A função void loop() roda continuamente enquanto o Arduino estiver ligado.",
-    category: "programacao",
-    difficulty: "iniciante",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "00000000-0000-0000-0000-000000000003",
-    question: "Qual componente é essencial para evitar que um LED queime ao ser conectado a uma fonte de 5V?",
-    options: ["Capacitor", "Resistor", "Potenciômetro", "Diodo Zener"],
-    correct_option_index: 1,
-    explanation: "O resistor limita a corrente elétrica que passa pelo LED, impedindo sobrecarga térmica.",
-    category: "eletronica",
-    difficulty: "intermediario",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "00000000-0000-0000-0000-000000000004",
-    question: "Qual é o valor da tensão de saída dos pinos digitais do Arduino Uno quando em estado HIGH?",
-    options: ["3.3V", "5V", "12V", "0V"],
-    correct_option_index: 1,
-    explanation: "No Arduino Uno (baseado em 5V), o estado HIGH fornece uma tensão contínua de 5 Volts.",
-    category: "hardware",
-    difficulty: "avancado",
-    created_at: new Date().toISOString(),
-  },
-];
+const SAMPLE_QUESTIONS: QuizQuestion[] = DEFAULT_QUIZ_QUESTIONS;
 
 export default function AdminQuizPage() {
   const { playPopupOpen, playPopupClose } = useSoundEffects();
@@ -336,7 +296,25 @@ export default function AdminQuizPage() {
   const handleRestoreDefaults = async () => {
     setLoading(true);
     try {
-      const sampleData = SAMPLE_QUESTIONS.map((q) => ({
+      const { data: existingRows } = await supabase
+        .from("quiz_questions")
+        .select("question");
+
+      const existingSet = new Set(
+        (existingRows || []).map((row) => String(row.question || "").trim().toLowerCase())
+      );
+
+      const missingQuestions = SAMPLE_QUESTIONS.filter(
+        (q) => !existingSet.has(q.question.trim().toLowerCase())
+      );
+
+      if (missingQuestions.length === 0) {
+        showToast("Todas as 12 perguntas padrão (4 por nível) já estão cadastradas no banco!");
+        await fetchQuestions();
+        return;
+      }
+
+      const sampleData = missingQuestions.map((q) => ({
         question: q.question,
         options: q.options,
         correct_option_index: q.correct_option_index,
@@ -345,22 +323,33 @@ export default function AdminQuizPage() {
         difficulty: q.difficulty || "iniciante",
       }));
 
-      const { error } = await supabase
+      let { error } = await supabase
         .from("quiz_questions")
         .insert(sampleData);
+
+      if (error && error.message?.includes("difficulty")) {
+        const fallbackData = sampleData.map(({ difficulty: _omit, ...rest }) => {
+          void _omit;
+          return rest;
+        });
+        const retry = await supabase
+          .from("quiz_questions")
+          .insert(fallbackData);
+        error = retry.error;
+      }
 
       if (error) {
         console.error("Erro ao restaurar no Supabase:", error);
         showToast(`Aviso: ${formatErrorMessage(error)}`, "error");
         setQuestions(SAMPLE_QUESTIONS);
       } else {
-        showToast("Perguntas padrão inseridas no banco de dados!");
+        showToast(`${missingQuestions.length} pergunta(s) padrão inserida(s) (4 por nível)!`);
         await fetchQuestions();
       }
     } catch (err: unknown) {
       console.error("Erro ao restaurar:", err);
       setQuestions(SAMPLE_QUESTIONS);
-      showToast("Perguntas padrão carregadas localmente.", "error");
+      showToast("12 perguntas padrão (4 por nível) carregadas localmente.", "error");
     } finally {
       setLoading(false);
     }

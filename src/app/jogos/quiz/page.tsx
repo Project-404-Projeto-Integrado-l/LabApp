@@ -22,7 +22,7 @@ import { QuizMascot, MascotPose } from "@/components/quiz/quiz-mascot";
 import { QuizResultModal } from "@/components/modals/quiz-result-modal";
 import { useSoundEffects } from "@/providers/sound-provider";
 import { useAuth } from "@/providers/auth-provider";
-import { supabase, QuizQuestion } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import {
   DIFFICULTY_OPTIONS,
   getDifficultyBadgeClass,
@@ -30,115 +30,9 @@ import {
   normalizeDifficulty,
   PedagogicalDifficulty,
 } from "@/lib/difficulty";
+import { DEFAULT_QUIZ_QUESTIONS, ExtendedQuizQuestion } from "@/lib/quiz-defaults";
 
 type QuizDifficultyMode = "aleatorio" | PedagogicalDifficulty;
-
-interface ExtendedQuizQuestion extends QuizQuestion {
-  code_snippet?: string;
-}
-
-const DEFAULT_QUIZ_QUESTIONS: ExtendedQuizQuestion[] = [
-  {
-    id: "q-01",
-    question: "Qual pino do Arduino Uno deve ser conectado ao terminal negativo (terra) de um circuito elétrico?",
-    options: ["5V", "GND", "RESET", "AREF"],
-    correct_option_index: 1,
-    explanation: "GND significa 'Ground' (Terra) e representa a referência de 0 Volts (polo negativo) em circuitos eletrônicos.",
-    category: "Eletrônica",
-    difficulty: "iniciante",
-  },
-  {
-    id: "q-02",
-    question: "Qual função do Arduino é executada continuamente em um loop infinito após a inicialização da placa?",
-    options: ["setup()", "loop()", "pinMode()", "digitalWrite()"],
-    correct_option_index: 1,
-    explanation: "A função void loop() roda repetidamente em ciclo infinito enquanto a placa estiver ligada à alimentação.",
-    category: "Programação",
-    difficulty: "iniciante",
-    code_snippet: "void loop() {\n  // Este bloco de comandos repete continuamente\n}",
-  },
-  {
-    id: "q-03",
-    question: "Qual componente é obrigatório conectar em série com um LED para evitar que ele queime por excesso de corrente elétrica?",
-    options: ["Capacitor", "Resistor", "Potenciômetro", "Diodo Zener"],
-    correct_option_index: 1,
-    explanation: "O resistor limita a corrente que percorre o circuito do LED, protegendo o componente semicondutor contra queima térmica.",
-    category: "Eletrônica",
-    difficulty: "iniciante",
-  },
-  {
-    id: "q-04",
-    question: "O que o comando digitalRead(pino) faz quando chamado no código do Arduino?",
-    options: [
-      "Envia um sinal de 5V para o pino",
-      "Lê se o pino está em estado HIGH (5V) ou LOW (0V)",
-      "Configura o pino como saída de alta potência",
-      "Reinicia o microcontrolador ATmega328P",
-    ],
-    correct_option_index: 1,
-    explanation: "digitalRead() realiza a leitura lógica de um pino digital, retornando HIGH (nível alto ~5V) ou LOW (nível baixo ~0V).",
-    category: "Programação",
-    difficulty: "intermediario",
-    code_snippet: "int estadoBotao = digitalRead(7);",
-  },
-  {
-    id: "q-05",
-    question: "Qual função deve ser usada dentro do setup() para definir se um pino digital será entrada (INPUT) ou saída (OUTPUT)?",
-    options: ["analogRead()", "delay()", "pinMode()", "Serial.begin()"],
-    correct_option_index: 2,
-    explanation: "A função pinMode(pino, modo) configura o comportamento do pino como INPUT ou OUTPUT antes de usá-lo.",
-    category: "Programação",
-    difficulty: "intermediario",
-    code_snippet: "void setup() {\n  pinMode(13, OUTPUT);\n}",
-  },
-  {
-    id: "q-06",
-    question: "Em uma protoboard, como são conectadas internamente as fileiras centrais (a–e e f–j)?",
-    options: [
-      "Em colunas verticais separadas por um sulco central",
-      "Todas ligadas juntas em uma única trilha contínua",
-      "Em linhas horizontais de ponta a ponta da placa",
-      "Apenas pelos pinos de alimentação externa",
-    ],
-    correct_option_index: 0,
-    explanation: "Os furos de a–e são interligados em grupo e separados pelo canal central dos furos f–j, evitando curto-circuitos em chips.",
-    category: "Hardware",
-    difficulty: "intermediario",
-  },
-  {
-    id: "q-07",
-    question: "Qual sensor é mais indicado para medir a distância de um obstáculo utilizando ondas de som (eco)?",
-    options: [
-      "LDR (Sensor de Luz)",
-      "Sensor Ultrassônico HC-SR04",
-      "Sensor de Temperatura DHT11",
-      "Potenciômetro Linear",
-    ],
-    correct_option_index: 1,
-    explanation: "O sensor ultrassônico HC-SR04 emite um pulso de som inaudível e mede o tempo que o eco leva para retornar após bater em um obstáculo.",
-    category: "Sensores",
-    difficulty: "avancado",
-  },
-  {
-    id: "q-08",
-    question: "Para controlar o brilho gradual de um LED com analogWrite() no Arduino Uno, qual faixa de valores é aceita?",
-    options: ["0 a 100", "0 a 255", "0 a 1023", "1 a 10"],
-    correct_option_index: 1,
-    explanation: "Os pinos PWM do Arduino Uno possuem resolução de 8 bits, aceitando valores de 0 (0%) a 255 (100% do ciclo de trabalho).",
-    category: "Programação",
-    difficulty: "avancado",
-    code_snippet: "analogWrite(9, 128); // Aproximadamente 50% de brilho",
-  },
-  {
-    id: "q-09",
-    question: "Qual é a faixa de valores retornada por analogRead(A0) ao ler um sensor analógico no Arduino Uno?",
-    options: ["0 a 255", "0 a 500", "0 a 1023", "0 a 4095"],
-    correct_option_index: 2,
-    explanation: "O conversor analógico-digital (ADC) do Arduino Uno tem 10 bits de resolução, convertendo 0V–5V em inteiros de 0 a 1023.",
-    category: "Sensores",
-    difficulty: "avancado",
-  },
-];
 
 const XP_PER_CORRECT_ANSWER = 20;
 
