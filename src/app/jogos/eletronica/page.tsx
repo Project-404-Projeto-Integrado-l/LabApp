@@ -374,59 +374,45 @@ export default function JogoEletronicaPage() {
             </div>
           </div>
 
-          {/* Difficulty Filter + Circuit Tabs / Navigator */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 max-w-full">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => handleSelectDifficulty("todos")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  difficultyFilter === "todos"
-                    ? "bg-lab-primary-strong text-lab-primary-btn-text"
-                    : "bg-lab-surface text-lab-muted hover:bg-lab-tint hover:text-lab-text border border-lab-border"
-                }`}
-              >
-                Todos ({circuits.length})
-              </button>
+          {/* Difficulty Filter + Circuit Selector Dropdowns */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={difficultyFilter}
+              onChange={(e) =>
+                handleSelectDifficulty(
+                  e.target.value as "todos" | PedagogicalDifficulty
+                )
+              }
+              aria-label="Filtrar por dificuldade"
+              className="px-3.5 py-2 rounded-xl bg-lab-surface border border-lab-border text-lab-text text-xs sm:text-sm font-bold focus:outline-none focus:border-lab-primary-strong transition-colors cursor-pointer"
+            >
+              <option value="todos">Nível: Todos ({circuits.length})</option>
               {DIFFICULTY_OPTIONS.map((opt) => {
                 const count = difficultyCounts[opt.value];
                 if (count === 0) return null;
-                const active = difficultyFilter === opt.value;
                 return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleSelectDifficulty(opt.value)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                      active
-                        ? "bg-lab-primary-strong text-lab-primary-btn-text"
-                        : "bg-lab-surface text-lab-muted hover:bg-lab-tint hover:text-lab-text border border-lab-border"
-                    }`}
-                  >
-                    {opt.label} ({count})
-                  </button>
+                  <option key={opt.value} value={opt.value}>
+                    Nível: {opt.label} ({count})
+                  </option>
                 );
               })}
-            </div>
+            </select>
 
-            <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1">
+            <select
+              value={currentCircuitIndex}
+              onChange={(e) => {
+                playClick();
+                switchCircuit(Number(e.target.value));
+              }}
+              aria-label="Selecionar circuito"
+              className="px-3.5 py-2 rounded-xl bg-lab-surface border border-lab-border text-lab-text text-xs sm:text-sm font-bold focus:outline-none focus:border-lab-primary-strong transition-colors cursor-pointer max-w-[260px]"
+            >
               {filteredCircuits.map((c, idx) => (
-                <button
-                  key={c.id}
-                  onClick={() => {
-                    playClick();
-                    switchCircuit(idx);
-                  }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                    idx === currentCircuitIndex
-                      ? "bg-lab-primary-strong text-lab-primary-btn-text"
-                      : "bg-lab-surface text-lab-muted hover:bg-lab-tint hover:text-lab-text border border-lab-border"
-                  }`}
-                >
-                  Circuito {idx + 1}
-                </button>
+                <option key={c.id} value={idx}>
+                  Circuito {idx + 1}: {c.title}
+                </option>
               ))}
-            </div>
+            </select>
           </div>
         </div>
 
