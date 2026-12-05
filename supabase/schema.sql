@@ -213,6 +213,19 @@ CREATE POLICY "Admins podem ver todas as tentativas"
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+-- 9. Coluna de dificuldade para o Quiz (RF28 - Filtragem por Dificuldade)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'quiz_questions'
+  ) THEN
+    ALTER TABLE public.quiz_questions
+      ADD COLUMN IF NOT EXISTS difficulty text NOT NULL DEFAULT 'iniciante';
+  END IF;
+END $$;
+
 -- ==============================================================================
 -- COMO PROMOVER O PRIMEIRO ADMINISTRADOR:
 -- 1. No Supabase Dashboard -> Authentication -> Users -> Add User,

@@ -49,6 +49,7 @@ export interface QuizQuestion {
   correct_option_index: number;
   explanation?: string;
   category?: string;
+  difficulty?: DifficultyLevel | "iniciante" | "intermediario" | "avancado";
   created_at?: string;
 }
 
