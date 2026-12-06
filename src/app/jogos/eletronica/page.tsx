@@ -20,6 +20,8 @@ import { Header } from "@/components/header";
 import { QuizMascot, MascotPose } from "@/components/quiz/quiz-mascot";
 import { CircuitoResultModal } from "@/components/modals/circuito-result-modal";
 import { CircuitoErrorModal, SlotValidationError } from "@/components/modals/circuito-error-modal";
+import { ConfirmExitModal } from "@/components/modals/confirm-exit-modal";
+import { useExitGuard } from "@/hooks/use-exit-guard";
 import { useSoundEffects } from "@/providers/sound-provider";
 import { useAuth } from "@/providers/auth-provider";
 import {
@@ -147,6 +149,14 @@ export default function JogoEletronicaPage() {
     if (!currentCircuit) return 0;
     return currentCircuit.slots.filter((slot) => Boolean(placedComponents[slot.id])).length;
   }, [currentCircuit, placedComponents]);
+
+  const hasWorkbenchProgress =
+    !isCircuitEnergized &&
+    !isSuccessModalOpen &&
+    Object.values(placedComponents).some(Boolean);
+
+  const { isExitModalOpen, requestExit, cancelExit, confirmExit } =
+    useExitGuard(hasWorkbenchProgress);
 
   const isAllSlotsFilled = totalSlots > 0 && filledSlotsCount === totalSlots;
 
@@ -378,11 +388,10 @@ export default function JogoEletronicaPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={difficultyFilter}
-              onChange={(e) =>
-                handleSelectDifficulty(
-                  e.target.value as "todos" | PedagogicalDifficulty
-                )
-              }
+              onChange={(e) => {
+                const next = e.target.value as "todos" | PedagogicalDifficulty;
+                requestExit(() => handleSelectDifficulty(next));
+              }}
               aria-label="Filtrar por dificuldade"
               className="px-3.5 py-2 rounded-xl bg-lab-surface border border-lab-border text-lab-text text-xs sm:text-sm font-bold focus:outline-none focus:border-lab-primary-strong transition-colors cursor-pointer"
             >
@@ -401,8 +410,11 @@ export default function JogoEletronicaPage() {
             <select
               value={currentCircuitIndex}
               onChange={(e) => {
-                playClick();
-                switchCircuit(Number(e.target.value));
+                const nextIdx = Number(e.target.value);
+                requestExit(() => {
+                  playClick();
+                  switchCircuit(nextIdx);
+                });
               }}
               aria-label="Selecionar circuito"
               className="px-3.5 py-2 rounded-xl bg-lab-surface border border-lab-border text-lab-text text-xs sm:text-sm font-bold focus:outline-none focus:border-lab-primary-strong transition-colors cursor-pointer max-w-[260px]"
@@ -478,6 +490,10 @@ export default function JogoEletronicaPage() {
                     onClick={() => {
                       playClick();
                       setSelectedLibraryComponent(isSelected ? null : comp.id);
+                      if (!isSelected) {
+                        setActiveHintSlotId(null);
+                        setHoveredHintSlotId(null);
+                      }
                     }}
                     className={`relative border rounded-xl p-3 flex items-center gap-3 cursor-grab active:cursor-grabbing transition-all select-none hover:-translate-y-0.5 shadow-xs ${
                       isSelected
@@ -625,26 +641,28 @@ export default function JogoEletronicaPage() {
                             {index + 1}
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              playClick();
-                              setActiveHintSlotId(activeHintSlotId === slot.id ? null : slot.id);
-                            }}
-                            onMouseEnter={() => setHoveredHintSlotId(slot.id)}
-                            onMouseLeave={() => setHoveredHintSlotId((prev) => (prev === slot.id ? null : prev))}
-                            className="mt-1 p-1 rounded-full bg-[#FFD166]/20 hover:bg-[#FFD166]/35 border border-[#FFD166]/60 text-[#FFE08A] transition-all hover:scale-110 shadow-sm cursor-pointer"
-                            title="Ver dica do componente desta área"
-                          >
-                            <Lightbulb className="w-3.5 h-3.5 animate-pulse" />
-                          </button>
+                          {!selectedLibraryComponent && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                playClick();
+                                setActiveHintSlotId(activeHintSlotId === slot.id ? null : slot.id);
+                              }}
+                              onMouseEnter={() => setHoveredHintSlotId(slot.id)}
+                              onMouseLeave={() => setHoveredHintSlotId((prev) => (prev === slot.id ? null : prev))}
+                              className="mt-1 p-1 rounded-full bg-[#FFD166]/20 hover:bg-[#FFD166]/35 border border-[#FFD166]/60 text-[#FFE08A] transition-all hover:scale-110 shadow-sm cursor-pointer"
+                              title="Ver dica do componente desta área"
+                            >
+                              <Lightbulb className="w-3.5 h-3.5 animate-pulse" />
+                            </button>
+                          )}
 
                           <span className="text-[9px] text-[#9FB2CC] mt-0.5 font-semibold">
-                            Slot Vazio
+                            {selectedLibraryComponent ? "Clique para inserir" : "Slot Vazio"}
                           </span>
 
-                          {isHintActive && (
+                          {!selectedLibraryComponent && isHintActive && (
                             <div
                               className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-48 sm:w-56 bg-lab-surface border border-lab-amber-border rounded-xl p-3 shadow-2xl z-40 text-left pointer-events-auto animate-scale-in"
                               onClick={(e) => e.stopPropagation()}
@@ -775,6 +793,14 @@ export default function JogoEletronicaPage() {
         onClose={() => {
           setIsErrorModalOpen(false);
         }}
+      />
+
+      <ConfirmExitModal
+        isOpen={isExitModalOpen}
+        title="Sair da montagem?"
+        message="Você já inseriu componentes na bancada e ainda não concluiu este circuito. Se sair agora, seu progresso atual será perdido."
+        onConfirm={confirmExit}
+        onCancel={cancelExit}
       />
     </div>
   );

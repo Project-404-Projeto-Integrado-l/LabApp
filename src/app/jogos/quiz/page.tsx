@@ -20,6 +20,8 @@ import { Header } from "@/components/header";
 import { QuizOption, OptionStatus } from "@/components/quiz/quiz-option";
 import { QuizMascot, MascotPose } from "@/components/quiz/quiz-mascot";
 import { QuizResultModal } from "@/components/modals/quiz-result-modal";
+import { ConfirmExitModal } from "@/components/modals/confirm-exit-modal";
+import { useExitGuard } from "@/hooks/use-exit-guard";
 import { useSoundEffects } from "@/providers/sound-provider";
 import { useAuth } from "@/providers/auth-provider";
 import { supabase } from "@/lib/supabase";
@@ -143,14 +145,24 @@ export default function QuizPlayPage() {
 
   const handleChangeLevel = () => {
     playClick();
-    setSelectedMode(null);
-    setIsCompletedModalOpen(false);
+    requestExit(() => {
+      setSelectedMode(null);
+      setIsCompletedModalOpen(false);
+    });
   };
 
   const currentQuestion = questions[currentIndex] || allQuestions[0];
   const totalQuestions = questions.length;
   const isLastQuestion = currentIndex === totalQuestions - 1;
   const totalXp = correctCount * XP_PER_CORRECT_ANSWER;
+
+  const hasQuizProgress =
+    selectedMode !== null &&
+    !isCompletedModalOpen &&
+    (correctCount > 0 || incorrectCount > 0 || isAnswered);
+
+  const { isExitModalOpen, requestExit, cancelExit, confirmExit } =
+    useExitGuard(hasQuizProgress);
 
   const handleSelectOption = (optionIndex: number) => {
     if (isAnswered) return;
@@ -538,6 +550,14 @@ export default function QuizPlayPage() {
         xpGained={totalXp}
         onRestart={handleRestartQuiz}
         onBackToGames={handleBackToGames}
+      />
+
+      <ConfirmExitModal
+        isOpen={isExitModalOpen}
+        title="Sair do Quiz?"
+        message={`Você já iniciou este quiz. Se sair agora, todo o progresso atual será perdido e você perderá o XP desta partida (+${totalXp} XP).`}
+        onConfirm={confirmExit}
+        onCancel={cancelExit}
       />
     </div>
   );
