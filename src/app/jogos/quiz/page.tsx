@@ -38,6 +38,9 @@ type QuizDifficultyMode = "aleatorio" | PedagogicalDifficulty;
 
 const XP_PER_CORRECT_ANSWER = 20;
 
+/**
+ * Embaralha a ordem das perguntas para o modo Aleatório do Quiz.
+ */
 function shuffleList<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -119,6 +122,9 @@ export default function QuizPlayPage() {
     return counts;
   }, [allQuestions]);
 
+  /**
+   * Inicia ou reinicia o Quiz filtrando as perguntas pela dificuldade escolhida.
+   */
   const startQuizWithMode = useCallback(
     (mode: QuizDifficultyMode) => {
       playClick();

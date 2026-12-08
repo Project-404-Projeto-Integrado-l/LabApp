@@ -25,6 +25,9 @@ export function buildStudentSyntheticEmail(username: string): string {
   return `${normalized}@${STUDENT_EMAIL_DOMAIN}`;
 }
 
+/**
+ * Verifica se o PIN informado possui apenas números e entre 4 e 6 dígitos.
+ */
 export function validatePinFormat(pin: string): boolean {
   return /^\d{4,6}$/.test(pin.trim());
 }

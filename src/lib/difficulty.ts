@@ -34,6 +34,9 @@ export const DIFFICULTY_BADGE_CLASSES: Record<PedagogicalDifficulty, string> = {
   avancado: "bg-lab-lavender-bg border-lab-lavender-border text-lab-lavender-text",
 };
 
+/**
+ * Padroniza qualquer texto de dificuldade (ex: "facil", "medio", "dificil") para iniciante, intermediario ou avancado.
+ */
 export function normalizeDifficulty(raw?: string | null): PedagogicalDifficulty {
   const clean = (raw || "")
     .normalize("NFD")
@@ -50,6 +53,9 @@ export function normalizeDifficulty(raw?: string | null): PedagogicalDifficulty 
   return "iniciante";
 }
 
+/**
+ * Retorna o nome formatado da dificuldade com acentuação correta para exibir na tela.
+ */
 export function getDifficultyLabel(raw?: string | null): string {
   return DIFFICULTY_LABELS[normalizeDifficulty(raw)];
 }
@@ -58,6 +64,9 @@ export function getDifficultyBadgeClass(raw?: string | null): string {
   return DIFFICULTY_BADGE_CLASSES[normalizeDifficulty(raw)];
 }
 
+/**
+ * Indica qual é o próximo nível de dificuldade após o nível atual.
+ */
 export function getNextDifficulty(
   current: PedagogicalDifficulty
 ): PedagogicalDifficulty | null {

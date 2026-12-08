@@ -30,6 +30,9 @@ export interface StudentAchievement {
   category: "eletronica" | "quiz" | "memorizacao" | "geral";
 }
 
+/**
+ * Calcula de 0 a 3 estrelas para uma partida com base nos acertos ou erros cometidos.
+ */
 export function calculateStarsForAttempt(attempt: ActivityAttemptItem): number {
   if (!attempt.completed) return 0;
 
@@ -48,6 +51,9 @@ export function calculateStarsForAttempt(attempt: ActivityAttemptItem): number {
   return 0;
 }
 
+/**
+ * Avalia o histórico do aluno e retorna suas conquistas desbloqueadas, circuitos concluídos e total de estrelas.
+ */
 export function evaluateStudentAchievements(
   attempts: EnrichedAttempt[],
   xp: number

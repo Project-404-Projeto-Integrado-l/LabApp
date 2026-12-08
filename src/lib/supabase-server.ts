@@ -18,6 +18,9 @@ export function isAdminClientConfigured(): boolean {
   return isSupabaseServerConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+/**
+ * Cria o cliente do Supabase no servidor usando os cookies de sessão do usuário logado.
+ */
 export async function createServerSupabaseClient() {
   const cookieStore = await cookies();
 
@@ -39,6 +42,9 @@ export async function createServerSupabaseClient() {
   });
 }
 
+/**
+ * Cria o cliente administrativo do Supabase (com Service Role) para gerenciar alunos e PINs.
+ */
 export function createAdminSupabaseClient() {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!isSupabaseServerConfigured() || !serviceRoleKey) {
@@ -55,6 +61,9 @@ export function createAdminSupabaseClient() {
   });
 }
 
+/**
+ * Busca os dados do usuário autenticado e seu perfil na tabela profiles.
+ */
 export async function getAuthenticatedProfile(): Promise<{
   userId: string | null;
   profile: UserProfile | null;
@@ -89,6 +98,9 @@ export async function getAuthenticatedProfile(): Promise<{
   };
 }
 
+/**
+ * Garante que a requisição atual pertence a um administrador ativo antes de liberar ações de gestão.
+ */
 export async function requireAdminSession(): Promise<
   | { ok: true; adminProfile: UserProfile }
   | { ok: false; status: number; error: string }
