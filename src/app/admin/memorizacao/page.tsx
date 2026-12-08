@@ -16,6 +16,8 @@ import {
   AlertCircle,
   ShieldCheck,
   Tag,
+  Upload,
+  Loader2,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import type { FlashcardData } from "@/components/memorizacao/flashcard";
@@ -51,6 +53,37 @@ export default function AdminMemorizacaoPage() {
   const [formOptions, setFormOptions] = useState<string[]>(["", "", "", ""]);
   const [formCorrectIndex, setFormCorrectIndex] = useState(0);
   const [formSynonyms, setFormSynonyms] = useState("");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "components");
+
+      const res = await fetch("/api/admin/upload-image", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Erro ao enviar imagem.", "error");
+        return;
+      }
+
+      setFormImageSrc(data.rawUrl || data.path);
+      showToast("Imagem enviada para o GitHub com sucesso!");
+    } catch {
+      showToast("Erro de conexão ao enviar imagem.", "error");
+    } finally {
+      setIsUploadingImage(false);
+      e.target.value = "";
+    }
+  };
 
   const showToast = (text: string, type: "success" | "error" = "success") => {
     setToast({ text, type });
@@ -513,15 +546,28 @@ export default function AdminMemorizacaoPage() {
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-bold text-lab-text">
-                    Caminho / URL da Imagem *
+                    Enviar Imagem para o GitHub *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={formImageSrc}
-                    onChange={(e) => setFormImageSrc(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-lab-canvas border border-lab-border text-lab-text font-mono text-xs font-semibold focus:outline-none focus:border-lab-primary-strong"
-                  />
+                  <label className="w-full px-3.5 py-2.5 rounded-xl bg-lab-tint hover:bg-lab-border/60 border border-lab-border text-lab-text text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                    {isUploadingImage ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Enviando...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4 text-lab-primary-strong" />
+                        <span>Escolher arquivo (PNG, JPG, SVG)</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      onChange={handleUploadImage}
+                      disabled={isUploadingImage}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
               </div>
 

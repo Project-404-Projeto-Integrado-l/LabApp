@@ -17,6 +17,8 @@ import {
   Info,
   Settings2,
   Cpu,
+  Upload,
+  Loader2,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { useSoundEffects } from "@/providers/sound-provider";
@@ -62,6 +64,7 @@ export default function AdminCircuitosPage() {
   });
 
   const [isDraggingSlotOnCanvas, setIsDraggingSlotOnCanvas] = useState(false);
+  const [isUploadingCircuitImage, setIsUploadingCircuitImage] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
 
   const [toastMessage, setToastMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -77,6 +80,38 @@ export default function AdminCircuitosPage() {
 
   const currentCircuit = circuits.find((c) => c.id === selectedCircuitId) || null;
   const currentSlot = currentCircuit?.slots.find((s) => s.id === selectedSlotId) || null;
+
+  const handleUploadCircuitImage = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingCircuitImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "circuitos");
+
+      const res = await fetch("/api/admin/upload-image", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Erro ao enviar imagem.", "error");
+        return;
+      }
+
+      handleUpdateCircuitField("image_url", data.rawUrl || data.path);
+      showToast("Imagem do circuito enviada para o GitHub!");
+    } catch {
+      showToast("Erro de conexão ao enviar imagem.", "error");
+    } finally {
+      setIsUploadingCircuitImage(false);
+      e.target.value = "";
+    }
+  };
 
   const handleUpdateCircuitField = <K extends keyof CircuitChallenge>(
     field: K,
@@ -669,19 +704,50 @@ export default function AdminCircuitosPage() {
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-xs font-bold text-lab-text">
-                      Ilustração do Circuito (Pasta circuitos/)
+                      Ilustração do Circuito
                     </label>
                     <select
-                      value={currentCircuit.image_url}
-                      onChange={(e) => handleUpdateCircuitField("image_url", e.target.value)}
+                      value={
+                        PRESET_CIRCUIT_IMAGES.some(
+                          (img) => img.path === currentCircuit.image_url
+                        )
+                          ? currentCircuit.image_url
+                          : ""
+                      }
+                      onChange={(e) => {
+                        if (e.target.value) {
+                          handleUpdateCircuitField("image_url", e.target.value);
+                        }
+                      }}
                       className="w-full bg-lab-tint border border-lab-border focus:border-lab-primary rounded-xl px-3 py-2 text-sm text-lab-text outline-none cursor-pointer"
                     >
+                      <option value="">Imagem personalizada / enviada</option>
                       {PRESET_CIRCUIT_IMAGES.map((img) => (
                         <option key={img.path} value={img.path}>
                           {img.label}
                         </option>
                       ))}
                     </select>
+                    <label className="mt-1 w-full px-3 py-2 rounded-xl bg-lab-tint hover:bg-lab-border/60 border border-lab-border text-lab-text text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                      {isUploadingCircuitImage ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Enviando para o GitHub...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-3.5 h-3.5 text-lab-primary-strong" />
+                          <span>Enviar nova imagem do computador</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        onChange={handleUploadCircuitImage}
+                        disabled={isUploadingCircuitImage}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
