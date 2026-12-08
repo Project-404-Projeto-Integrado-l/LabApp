@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Route, BadgeHelp, Dices, Play } from "lucide-react";
 import { Header } from "@/components/header";
+import { Footer } from "@/components/footer";
 
 export default function Home() {
   return (
@@ -112,11 +113,7 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-lab-border bg-lab-surface/60">
-        <div className="max-w-[1216px] w-full mx-auto px-6 lg:px-0 py-6 text-center text-sm font-semibold text-lab-muted">
-          <p>LabApp — Projeto LabiNEC (UFC / SMD)</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
