@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+/**
+ * Hook que exibe um aviso de confirmação caso o aluno tente sair da atividade com progresso não salvo.
+ */
 export function useExitGuard(hasUnsavedProgress: boolean) {
   const router = useRouter();
   const pathname = usePathname();

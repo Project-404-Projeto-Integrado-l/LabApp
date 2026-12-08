@@ -283,6 +283,21 @@ export default function PerfilPage() {
                       Criar, editar e organizar perguntas, alternativas e explicações do quiz.
                     </p>
                   </Link>
+
+                  <Link
+                    href="/admin/memorizacao"
+                    className="bg-lab-surface border border-lab-border hover:border-lab-lavender rounded-2xl p-6 flex flex-col gap-3 transition-colors"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-lab-lavender-bg border border-lab-lavender-border/50 flex items-center justify-center">
+                      <Dices className="w-6 h-6 text-lab-lavender-text" />
+                    </div>
+                    <h3 className="text-lg font-bold text-lab-text">
+                      Gerenciar Memorização
+                    </h3>
+                    <p className="text-sm text-lab-muted font-semibold">
+                      Adicionar, editar e organizar flashcards, alternativas e sinônimos dos componentes.
+                    </p>
+                  </Link>
                 </div>
               </div>
             ) : (

@@ -182,6 +182,17 @@ export function Header() {
                           <Settings className="w-4 h-4 text-lab-lavender-text" />
                           <span>Gerenciar Quiz</span>
                         </Link>
+                        <Link
+                          href="/admin/memorizacao"
+                          className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                            pathname === "/admin/memorizacao"
+                              ? "bg-lab-lavender-bg text-lab-lavender-text font-bold"
+                              : "text-lab-text hover:bg-lab-tint font-semibold"
+                          }`}
+                        >
+                          <Dices className="w-4 h-4 text-lab-lavender-text" />
+                          <span>Gerenciar Memorização</span>
+                        </Link>
                       </div>
                     </div>
                   </div>
@@ -445,6 +456,19 @@ export function Header() {
               >
                 <Settings className="w-6 h-6 text-lab-lavender-text" />
                 <span>Gerenciar Quiz</span>
+              </Link>
+
+              <Link
+                href="/admin/memorizacao"
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-base transition-colors ${
+                  pathname === "/admin/memorizacao"
+                    ? "bg-lab-lavender-bg border-l-4 border-lab-lavender text-lab-lavender-text font-bold"
+                    : "text-lab-text hover:bg-lab-tint font-semibold"
+                }`}
+              >
+                <Dices className="w-6 h-6 text-lab-lavender-text" />
+                <span>Gerenciar Memorização</span>
               </Link>
             </>
           )}

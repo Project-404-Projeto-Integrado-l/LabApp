@@ -103,7 +103,9 @@ export default function JogoEletronicaPage() {
 
   const currentCircuit = filteredCircuits[currentCircuitIndex] || filteredCircuits[0] || null;
 
-  // Switch circuit and reset workbench states
+  /**
+   * Troca o desafio atual na bancada e limpa os slots e mensagens anteriores.
+   */
   const switchCircuit = (index: number, list: CircuitChallenge[] = filteredCircuits) => {
     setCurrentCircuitIndex(index);
     setPlacedComponents({});
@@ -240,6 +242,9 @@ export default function JogoEletronicaPage() {
   };
 
   // Validate circuit
+  /**
+   * Verifica se todos os componentes colocados nos slots estão corretos e registra o resultado.
+   */
   const handleValidateCircuit = () => {
     if (!currentCircuit || !isAllSlotsFilled) return;
 
