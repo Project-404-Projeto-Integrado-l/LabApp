@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Footer } from "@/components/footer";
 import {
   Users,
   UserPlus,
@@ -752,11 +753,7 @@ export default function AdminAlunosPage() {
         </div>
       )}
 
-      <footer className="relative z-10 border-t border-lab-border bg-lab-surface/60">
-        <div className="max-w-[1216px] w-full mx-auto px-6 lg:px-0 py-6 text-center text-sm font-semibold text-lab-muted">
-          <p>LabApp — Projeto LabiNEC (UFC / SMD)</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
